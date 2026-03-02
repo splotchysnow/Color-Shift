@@ -1,0 +1,509 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Color Grid Game</title>
+    <style>
+:root {
+  --bg: #0f172a;
+  --panel: #111827;
+  --text: #e5e7eb;
+  --muted: #94a3b8;
+  --tile: #1f2937;
+  --tile-border: #334155;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  background: radial-gradient(circle at top, #1e293b, #0b1221);
+  color: var(--text);
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 24px;
+  place-items: center;
+  padding: 32px 0;
+}
+
+.app {
+  width: min(1100px, 92vw);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: center;
+}
+
+.panel {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
+.panel--left {
+  position: relative;
+}
+
+.panel__meta {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid #1f2937;
+}
+
+.panel__label {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.panel__value {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.panel__title {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.board {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid #1f2937;
+  border-radius: 18px;
+  padding: 20px;
+  display: grid;
+  gap: 10px;
+  justify-content: center;
+  user-select: none;
+}
+
+.board--goal {
+  opacity: 0.75;
+  border-style: dashed;
+}
+
+.actions {
+  width: min(1100px, 92vw);
+  display: flex;
+  justify-content: center;
+}
+
+.confirm {
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 1px solid #1f2937;
+  background: #38bdf8;
+  color: #0b1120;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.confirm:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tile {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  border: 2px solid var(--tile-border);
+  background: var(--tile);
+  cursor: pointer;
+  transition: transform 120ms ease, background 140ms ease, border-color 140ms ease;
+  user-select: none;
+  caret-color: transparent;
+}
+
+.tile:hover {
+  transform: translateY(-2px) scale(1.02);
+}
+
+.tile:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.tile--selected {
+  outline: 3px solid #f8fafc;
+  outline-offset: 2px;
+  transform: translateY(-2px) scale(1.02);
+}
+
+.description {
+  width: min(1100px, 92vw);
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid #1f2937;
+  border-radius: 16px;
+  padding: 18px 22px;
+}
+
+.description h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.description p {
+  margin: 0;
+  color: var(--text);
+}
+
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.75);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.win-overlay.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.win-card {
+  background: #0f172a;
+  border: 1px solid #1f2937;
+  border-radius: 18px;
+  padding: 28px 32px;
+  text-align: center;
+  width: min(420px, 88vw);
+  transform: translateY(10px) scale(0.96);
+  opacity: 0;
+}
+
+.win-card h2 {
+  margin: 0 0 8px;
+  font-size: 24px;
+}
+
+.win-card p {
+  margin: 0 0 18px;
+  color: var(--muted);
+}
+
+.win-overlay.is-visible .win-card {
+  animation: pop-in 240ms ease-out;
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+@keyframes pop-in {
+  0% {
+    transform: translateY(10px) scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+
+  .tile {
+    width: 48px;
+    height: 48px;
+  }
+}
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section class="panel panel--left">
+        <div class="panel__meta">
+          <span class="panel__label">Steps</span>
+          <span id="steps" class="panel__value">0</span>
+        </div>
+        <h2 class="panel__title">Player Grid</h2>
+        <div class="board" id="board" aria-label="Player grid"></div>
+      </section>
+      <section class="panel">
+        <h2 class="panel__title">Goal Grid</h2>
+        <div class="board board--goal" id="goalBoard" aria-label="Goal grid"></div>
+      </section>
+    </main>
+    <section class="actions" aria-label="Game actions">
+      <button id="confirm" class="confirm">Confirm</button>
+    </section>
+    <section class="description" aria-label="Game description">
+      <h3>How to Play</h3>
+      <p>
+        Select the tiles you want to change, then press Confirm to roll them all
+        at once. Each selected tile changes based on its neighbors: it can copy
+        one neighbor’s color or mix two or three neighbors into a preset color.
+        The goal grid shows a target pattern to match.
+      </p>
+    </section>
+    <div class="win-overlay" id="winOverlay" aria-live="polite" aria-hidden="true">
+      <div class="win-card">
+        <h2>You won!</h2>
+        <p>Great match in <span id="winSteps">0</span> steps. Want to play again?</p>
+        <button id="playAgain" class="confirm">Play Again</button>
+      </div>
+    </div>
+
+    <script>
+const board = document.getElementById("board")
+const goalBoard = document.getElementById("goalBoard")
+const confirmButton = document.getElementById("confirm")
+const stepsValue = document.getElementById("steps")
+const winOverlay = document.getElementById("winOverlay")
+const playAgainButton = document.getElementById("playAgain")
+const winStepsValue = document.getElementById("winSteps")
+
+const COLORS = {
+  R: "#ef4444",
+  G: "#22c55e",
+  B: "#3b82f6",
+  Y: "#facc15",
+  C: "#22d3ee",
+  M: "#a855f7",
+  W: "#f8fafc",
+}
+
+const BASE_KEYS = ["R", "G", "B"]
+const ALL_KEYS = Object.keys(COLORS)
+const rows = 5
+const cols = 6
+
+const MIX_2 = {
+  "B+G": "C",
+  "B+R": "M",
+  "G+R": "Y",
+}
+
+const MIX_3 = {
+  "B+G+R": "W",
+}
+
+let playerTiles = []
+let goalTiles = []
+const selectedTiles = new Set()
+let steps = 0
+
+function randomOf(list) {
+  return list[Math.floor(Math.random() * list.length)]
+}
+
+function pickDistinct(list, count) {
+  const pool = [...list]
+  const picked = []
+  for (let i = 0; i < count && pool.length > 0; i += 1) {
+    const idx = Math.floor(Math.random() * pool.length)
+    picked.push(pool.splice(idx, 1)[0])
+  }
+  return picked
+}
+
+function setTileColor(tile, key) {
+  tile.dataset.colorKey = key
+  tile.style.background = COLORS[key]
+  tile.style.borderColor = COLORS[key]
+}
+
+function getNeighbors(index) {
+  const neighbors = []
+  const r = Math.floor(index / cols)
+  const c = index % cols
+
+  if (r > 0) neighbors.push(playerTiles[(r - 1) * cols + c])
+  if (r < rows - 1) neighbors.push(playerTiles[(r + 1) * cols + c])
+  if (c > 0) neighbors.push(playerTiles[r * cols + (c - 1)])
+  if (c < cols - 1) neighbors.push(playerTiles[r * cols + (c + 1)])
+
+  return neighbors
+}
+
+function mixKeys(keys) {
+  const sorted = [...keys].sort().join("+")
+  if (keys.length === 2 && MIX_2[sorted]) return MIX_2[sorted]
+  if (keys.length === 3 && MIX_3[sorted]) return MIX_3[sorted]
+  return randomOf(keys)
+}
+
+function rollTile(tile, index) {
+  const neighbors = getNeighbors(index)
+  if (neighbors.length === 0) return
+
+  const currentKey = tile.dataset.colorKey
+  let nextKey = currentKey
+  let attempts = 0
+  const maxAttempts = 6
+
+  while (nextKey === currentKey && attempts < maxAttempts) {
+    const outcome = randomOf(["copy", "mix2", "mix3"])
+
+    if (outcome === "copy") {
+      const chosen = randomOf(neighbors)
+      nextKey = chosen.dataset.colorKey
+      attempts += 1
+      continue
+    }
+
+    if (outcome === "mix2") {
+      const choices = neighbors.length >= 2 ? pickDistinct(neighbors, 2) : [randomOf(neighbors)]
+      const keys = choices.map(item => item.dataset.colorKey)
+      nextKey = keys.length === 1 ? keys[0] : mixKeys(keys)
+      attempts += 1
+      continue
+    }
+
+    if (outcome === "mix3") {
+      if (neighbors.length < 3) {
+        const fallback = neighbors.length === 2 ? "mix2" : "copy"
+        if (fallback === "copy") {
+          const chosen = randomOf(neighbors)
+          nextKey = chosen.dataset.colorKey
+        } else {
+          const choices = pickDistinct(neighbors, 2)
+          const keys = choices.map(item => item.dataset.colorKey)
+          nextKey = mixKeys(keys)
+        }
+        attempts += 1
+        continue
+      }
+      const choices = pickDistinct(neighbors, 3)
+      const keys = choices.map(item => item.dataset.colorKey)
+      nextKey = mixKeys(keys)
+      attempts += 1
+    }
+  }
+
+  setTileColor(tile, nextKey)
+}
+
+function updateConfirmState() {
+  confirmButton.disabled = selectedTiles.size === 0
+}
+
+function toggleSelection(tile) {
+  const index = Number(tile.dataset.index)
+  if (selectedTiles.has(index)) {
+    selectedTiles.delete(index)
+    tile.classList.remove("tile--selected")
+  } else {
+    selectedTiles.add(index)
+    tile.classList.add("tile--selected")
+  }
+  updateConfirmState()
+}
+
+function checkWin() {
+  if (playerTiles.length !== goalTiles.length) return false
+  return playerTiles.every((tile, index) => tile.dataset.colorKey === goalTiles[index].dataset.colorKey)
+}
+
+function showWin() {
+  winOverlay.classList.add("is-visible")
+  winOverlay.setAttribute("aria-hidden", "false")
+  confirmButton.disabled = true
+  winStepsValue.textContent = String(steps)
+}
+
+function hideWin() {
+  winOverlay.classList.remove("is-visible")
+  winOverlay.setAttribute("aria-hidden", "true")
+}
+
+function handleConfirm() {
+  if (selectedTiles.size === 0) return
+  const indices = Array.from(selectedTiles)
+  selectedTiles.clear()
+
+  indices.forEach(index => {
+    const tile = playerTiles[index]
+    tile.classList.remove("tile--selected")
+    rollTile(tile, index)
+  })
+
+  steps += 1
+  stepsValue.textContent = String(steps)
+  updateConfirmState()
+
+  if (checkWin()) {
+    showWin()
+  }
+}
+
+function buildGrid(rows, cols, container, isInteractive, isRandomized, fixedKey, randomKeys = BASE_KEYS) {
+  container.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`
+  container.innerHTML = ""
+
+  const tiles = []
+
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const tile = document.createElement("button")
+      tile.type = "button"
+      tile.className = "tile"
+      tile.dataset.index = String(r * cols + c)
+      tile.setAttribute("aria-label", `Tile ${r + 1}, ${c + 1}`)
+
+      const startingKey = fixedKey
+        ? fixedKey
+        : isRandomized
+          ? randomOf(randomKeys)
+          : BASE_KEYS[Math.min(BASE_KEYS.length - 1, Math.floor((c / cols) * BASE_KEYS.length))]
+
+      setTileColor(tile, startingKey)
+
+      if (isInteractive) {
+        tile.addEventListener("click", () => toggleSelection(tile))
+      } else {
+        tile.disabled = true
+        tile.style.cursor = "default"
+      }
+
+      container.appendChild(tile)
+      tiles.push(tile)
+    }
+  }
+
+  return tiles
+}
+
+function resetGame() {
+  selectedTiles.clear()
+  steps = 0
+  stepsValue.textContent = "0"
+  hideWin()
+
+  playerTiles = buildGrid(rows, cols, board, true, false)
+  goalTiles = buildGrid(rows, cols, goalBoard, false, true, null, ALL_KEYS)
+  updateConfirmState()
+}
+
+confirmButton.addEventListener("click", handleConfirm)
+playAgainButton.addEventListener("click", resetGame)
+
+resetGame()
+    </script>
+  </body>
+</html>
