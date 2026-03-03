@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Color Grid Game</title>
+    <title>Color Shift</title>
     <style>
 :root {
   --bg: #0f172a;
@@ -12,6 +12,9 @@
   --muted: #94a3b8;
   --tile: #1f2937;
   --tile-border: #334155;
+  --tile-size: 42px;
+  --board-gap: 6px;
+  --board-pad: 10px;
 }
 
 * {
@@ -26,40 +29,46 @@ body {
   min-height: 100vh;
   display: grid;
   grid-template-rows: 1fr auto;
-  gap: 24px;
+  gap: 14px;
   place-items: center;
-  padding: 32px 0;
+  padding: 14px 12px 18px;
 }
 
 .app {
-  width: min(1100px, 92vw);
+  width: min(460px, 100%);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  grid-template-columns: 1fr;
+  gap: 14px;
   align-items: center;
 }
 
 .panel {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   justify-items: center;
+  width: 100%;
 }
 
 .panel--left {
-  position: relative;
+  position: static;
 }
 
 .panel__meta {
-  position: absolute;
-  top: -8px;
-  left: -8px;
+  position: static;
+  justify-self: start;
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 6px;
   padding: 6px 10px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.85);
   border: 1px solid #1f2937;
+}
+
+.panel__controls {
+  width: 100%;
+  display: flex;
+  justify-content: center;
 }
 
 .panel__label {
@@ -77,7 +86,7 @@ body {
 
 .panel__title {
   margin: 0;
-  font-size: 16px;
+  font-size: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -86,23 +95,19 @@ body {
 .board {
   background: rgba(15, 23, 42, 0.8);
   border: 1px solid #1f2937;
-  border-radius: 18px;
-  padding: 20px;
+  border-radius: 14px;
+  padding: var(--board-pad);
   display: grid;
-  gap: 10px;
+  gap: var(--board-gap);
   justify-content: center;
   user-select: none;
+  width: fit-content;
+  max-width: 100%;
 }
 
 .board--goal {
   opacity: 0.75;
   border-style: dashed;
-}
-
-.actions {
-  width: min(1100px, 92vw);
-  display: flex;
-  justify-content: center;
 }
 
 .confirm {
@@ -121,10 +126,41 @@ body {
   cursor: not-allowed;
 }
 
+.confirm--secondary {
+  background: #0b1120;
+  color: #e5e7eb;
+}
+
+.confirm--menu {
+  min-width: 96px;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b1120;
+  color: #e5e7eb;
+}
+
+.confirm--undo {
+  min-width: 96px;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .tile {
-  width: 64px;
-  height: 64px;
-  border-radius: 14px;
+  width: var(--tile-size);
+  height: var(--tile-size);
+  border-radius: 10px;
   border: 2px solid var(--tile-border);
   background: var(--tile);
   cursor: pointer;
@@ -141,23 +177,17 @@ body {
   transform: translateY(0) scale(0.98);
 }
 
-.tile--selected {
-  outline: 3px solid #f8fafc;
-  outline-offset: 2px;
-  transform: translateY(-2px) scale(1.02);
-}
-
 .description {
-  width: min(1100px, 92vw);
+  width: min(460px, 100%);
   background: rgba(15, 23, 42, 0.7);
   border: 1px solid #1f2937;
-  border-radius: 16px;
-  padding: 18px 22px;
+  border-radius: 14px;
+  padding: 12px 14px;
 }
 
 .description h3 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -166,6 +196,8 @@ body {
 .description p {
   margin: 0;
   color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .win-overlay {
@@ -179,6 +211,156 @@ body {
   transition: opacity 200ms ease;
 }
 
+.start-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(56, 189, 248, 0.12), transparent 40%),
+    radial-gradient(circle at 85% 15%, rgba(34, 197, 94, 0.12), transparent 40%),
+    rgba(2, 6, 23, 0.96);
+  display: block;
+  padding: 0;
+  transition: opacity 200ms ease;
+}
+
+.start-overlay.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.start-card {
+  width: 100%;
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 28px 18px 36px;
+  text-align: center;
+}
+
+.start-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  width: min(460px, 94vw);
+}
+
+.start-title {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.start-subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.leaderboard {
+  text-align: left;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid #1f2937;
+  border-radius: 12px;
+  padding: 10px 12px;
+  width: min(460px, 94vw);
+}
+
+.leaderboard h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.leaderboard ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.leaderboard-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tutorial-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: rgba(2, 6, 23, 0.92);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.tutorial-overlay.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tutorial-card {
+  width: min(460px, 94vw);
+  background: #0f172a;
+  border: 1px solid #1f2937;
+  border-radius: 18px;
+  padding: 18px 16px;
+}
+
+.tutorial-card h2 {
+  margin: 0 0 10px;
+  font-size: 22px;
+}
+
+.tutorial-card p {
+  margin: 0 0 10px;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.tutorial-stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.tutorial-stage .board {
+  --tile-size: 34px;
+  --board-gap: 5px;
+  --board-pad: 8px;
+}
+
+.tutorial-status {
+  margin: 2px 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 18px;
+}
+
+.tutorial-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 420px) {
+  .tutorial-stage {
+    grid-template-columns: 1fr;
+  }
+}
+
 .win-overlay.is-visible {
   opacity: 1;
   pointer-events: auto;
@@ -188,16 +370,16 @@ body {
   background: #0f172a;
   border: 1px solid #1f2937;
   border-radius: 18px;
-  padding: 28px 32px;
+  padding: 18px 14px;
   text-align: center;
-  width: min(420px, 88vw);
+  width: min(360px, 92vw);
   transform: translateY(10px) scale(0.96);
   opacity: 0;
 }
 
 .win-card h2 {
   margin: 0 0 8px;
-  font-size: 24px;
+  font-size: 20px;
 }
 
 .win-card p {
@@ -222,14 +404,72 @@ body {
   }
 }
 
-@media (max-width: 600px) {
-  .app {
-    grid-template-columns: 1fr;
+@media (min-width: 760px) {
+  :root {
+    --tile-size: 64px;
+    --board-gap: 10px;
+    --board-pad: 20px;
   }
 
-  .tile {
-    width: 48px;
-    height: 48px;
+  body {
+    gap: 24px;
+    padding: 32px 20px;
+  }
+
+  .app {
+    width: min(520px, 100%);
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .panel {
+    gap: 12px;
+  }
+
+  .panel--left {
+    position: relative;
+  }
+
+  .panel__meta {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    gap: 8px;
+    padding: 6px 10px;
+  }
+
+  .confirm--undo {
+    min-width: 88px;
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .panel__title {
+    font-size: 16px;
+  }
+
+  .description {
+    width: min(520px, 100%);
+    border-radius: 16px;
+    padding: 18px 22px;
+  }
+
+  .description h3 {
+    font-size: 16px;
+  }
+
+  .description p {
+    font-size: 16px;
+  }
+
+  .win-card {
+    width: min(420px, 88vw);
+    padding: 28px 32px;
+  }
+
+  .win-card h2 {
+    font-size: 24px;
   }
 }
     </style>
@@ -241,6 +481,9 @@ body {
           <span class="panel__label">Steps</span>
           <span id="steps" class="panel__value">0</span>
         </div>
+        <div class="panel__controls">
+          <button id="undo" class="confirm confirm--undo" disabled>Undo</button>
+        </div>
         <h2 class="panel__title">Player Grid</h2>
         <div class="board" id="board" aria-label="Player grid"></div>
       </section>
@@ -249,18 +492,57 @@ body {
         <div class="board board--goal" id="goalBoard" aria-label="Goal grid"></div>
       </section>
     </main>
-    <section class="actions" aria-label="Game actions">
-      <button id="confirm" class="confirm">Confirm</button>
-    </section>
     <section class="description" aria-label="Game description">
       <h3>How to Play</h3>
       <p>
-        Select the tiles you want to change, then press Confirm to roll them all
-        at once. Each selected tile changes based on its neighbors: it can copy
+        Tap a tile to roll it instantly. Each tapped tile changes based on its
+        neighbors: it can copy
         one neighbor’s color or mix two or three neighbors into a preset color.
         The goal grid shows a target pattern to match.
       </p>
+      <div class="panel__controls" style="margin-top: 12px;">
+        <button id="menuButton" class="confirm confirm--menu">Back To Menu</button>
+      </div>
     </section>
+    <div class="start-overlay" id="startOverlay" aria-live="polite">
+      <div class="start-card">
+        <h1 class="start-title">Color Shift</h1>
+        <p class="start-subtitle">Match the goal grid in the fewest steps.</p>
+        <section class="leaderboard" aria-label="Leaderboard">
+          <h3>Leaderboard</h3>
+          <ol id="leaderboardList"></ol>
+          <p id="leaderboardEmpty" class="leaderboard-empty">No scores yet.</p>
+        </section>
+        <div class="start-actions">
+          <button id="sizeButton" class="confirm confirm--secondary">Level: 4</button>
+          <button id="startButton" class="confirm">Start Level</button>
+          <button id="tutorialButton" class="confirm confirm--secondary">Tutorial Level</button>
+        </div>
+      </div>
+    </div>
+    <div class="tutorial-overlay" id="tutorialOverlay" aria-hidden="true">
+      <div class="tutorial-card">
+        <h2 id="tutorialTitle">Tutorial</h2>
+        <p id="tutorialText">Learn each mechanic with small test grids.</p>
+        <div class="tutorial-stage">
+          <section class="panel">
+            <h3 class="panel__title">Try Grid</h3>
+            <div class="board" id="tutorialBoard" aria-label="Tutorial player grid"></div>
+          </section>
+          <section class="panel">
+            <h3 class="panel__title">Target</h3>
+            <div class="board board--goal" id="tutorialGoalBoard" aria-label="Tutorial goal grid"></div>
+          </section>
+        </div>
+        <p id="tutorialStatus" class="tutorial-status"></p>
+        <div class="tutorial-actions">
+          <button id="tutorialPrevButton" class="confirm confirm--secondary">Prev</button>
+          <button id="tutorialNextButton" class="confirm">Next</button>
+          <button id="tutorialResetButton" class="confirm confirm--secondary">Reset Step</button>
+          <button id="backToMenuButton" class="confirm confirm--secondary">Back To Menu</button>
+        </div>
+      </div>
+    </div>
     <div class="win-overlay" id="winOverlay" aria-live="polite" aria-hidden="true">
       <div class="win-card">
         <h2>You won!</h2>
@@ -272,8 +554,25 @@ body {
     <script>
 const board = document.getElementById("board")
 const goalBoard = document.getElementById("goalBoard")
-const confirmButton = document.getElementById("confirm")
 const stepsValue = document.getElementById("steps")
+const undoButton = document.getElementById("undo")
+const menuButton = document.getElementById("menuButton")
+const startOverlay = document.getElementById("startOverlay")
+const startButton = document.getElementById("startButton")
+const sizeButton = document.getElementById("sizeButton")
+const tutorialButton = document.getElementById("tutorialButton")
+const tutorialOverlay = document.getElementById("tutorialOverlay")
+const tutorialTitle = document.getElementById("tutorialTitle")
+const tutorialText = document.getElementById("tutorialText")
+const tutorialBoard = document.getElementById("tutorialBoard")
+const tutorialGoalBoard = document.getElementById("tutorialGoalBoard")
+const tutorialStatus = document.getElementById("tutorialStatus")
+const tutorialPrevButton = document.getElementById("tutorialPrevButton")
+const tutorialNextButton = document.getElementById("tutorialNextButton")
+const tutorialResetButton = document.getElementById("tutorialResetButton")
+const backToMenuButton = document.getElementById("backToMenuButton")
+const leaderboardList = document.getElementById("leaderboardList")
+const leaderboardEmpty = document.getElementById("leaderboardEmpty")
 const winOverlay = document.getElementById("winOverlay")
 const playAgainButton = document.getElementById("playAgain")
 const winStepsValue = document.getElementById("winSteps")
@@ -290,8 +589,25 @@ const COLORS = {
 
 const BASE_KEYS = ["R", "G", "B"]
 const ALL_KEYS = Object.keys(COLORS)
-const rows = 5
-const cols = 6
+const GOAL_COLOR_WEIGHTS = {
+  R: 10,
+  G: 10,
+  B: 10,
+  Y: 3,
+  C: 3,
+  M: 3,
+  W: 1,
+}
+
+const PLAYER_START_WEIGHTS = {
+  R: 3,
+  G: 3,
+  B: 3,
+  W: 1,
+}
+const LEADERBOARD_KEY = "chromix-leaderboard"
+const SIZE_OPTIONS = [2, 3, 4, 5, 6, 7, 8]
+let sizeIndex = 1
 
 const MIX_2 = {
   "B+G": "C",
@@ -303,13 +619,87 @@ const MIX_3 = {
   "B+G+R": "W",
 }
 
+const MIX_TO_BASE = {
+  Y: ["R", "G"],
+  C: ["G", "B"],
+  M: ["R", "B"],
+  W: ["R", "G", "B"],
+}
+
+const MIX_TO_BASE_CHANCE = {
+  Y: 0.16,
+  C: 0.16,
+  M: 0.16,
+  W: 0.16,
+}
+
 let playerTiles = []
 let goalTiles = []
-const selectedTiles = new Set()
 let steps = 0
+let lastPlayerState = null
+let canUndo = false
+let leaderboard = []
+let tutorialStepIndex = 0
+let tutorialPlayerTiles = []
+let tutorialGoalTiles = []
+
+const TUTORIAL_STEPS = [
+  {
+    title: "Step 1: Tap To Roll",
+    text: "Tap any tile in Try Grid. One tile changes per tap based on neighbors.",
+    size: 2,
+    player: ["R", "G", "B", "W"],
+    goal: ["G", "R", "B", "W"],
+  },
+  {
+    title: "Step 2: Mix-2 Colors",
+    text: "Mixed colors can come from two-color combinations (Y, C, M).",
+    size: 3,
+    player: ["R", "G", "B", "Y", "C", "M", "R", "G", "B"],
+    goal: ["Y", "C", "M", "R", "G", "B", "R", "G", "B"],
+  },
+  {
+    title: "Step 3: Mix-3 and White",
+    text: "White (W) can form from a 3-color mix and can also break into RGB with chance.",
+    size: 3,
+    player: ["W", "R", "G", "B", "W", "R", "G", "B", "W"],
+    goal: ["R", "G", "B", "W", "W", "W", "R", "G", "B"],
+  },
+]
 
 function randomOf(list) {
   return list[Math.floor(Math.random() * list.length)]
+}
+
+function weightedRandomKey(weights) {
+  const entries = Object.entries(weights)
+  const totalWeight = entries.reduce((sum, [, weight]) => sum + weight, 0)
+  let roll = Math.random() * totalWeight
+
+  for (const [key, weight] of entries) {
+    roll -= weight
+    if (roll <= 0) return key
+  }
+
+  return entries[entries.length - 1][0]
+}
+
+function buildRandomStartKeys(totalTiles, randomKeys, requiredKeys = [], randomWeights = null) {
+  const startKeys = Array.from({ length: totalTiles }, () =>
+    randomWeights ? weightedRandomKey(randomWeights) : randomOf(randomKeys)
+  )
+
+  if (requiredKeys.length > 0) {
+    const availableIndices = Array.from({ length: totalTiles }, (_, index) => index)
+    requiredKeys.forEach(key => {
+      if (availableIndices.length === 0) return
+      const pickAt = Math.floor(Math.random() * availableIndices.length)
+      const tileIndex = availableIndices.splice(pickAt, 1)[0]
+      startKeys[tileIndex] = key
+    })
+  }
+
+  return startKeys
 }
 
 function pickDistinct(list, count) {
@@ -328,15 +718,15 @@ function setTileColor(tile, key) {
   tile.style.borderColor = COLORS[key]
 }
 
-function getNeighbors(index) {
+function getNeighborsFor(tiles, size, index) {
   const neighbors = []
-  const r = Math.floor(index / cols)
-  const c = index % cols
+  const r = Math.floor(index / size)
+  const c = index % size
 
-  if (r > 0) neighbors.push(playerTiles[(r - 1) * cols + c])
-  if (r < rows - 1) neighbors.push(playerTiles[(r + 1) * cols + c])
-  if (c > 0) neighbors.push(playerTiles[r * cols + (c - 1)])
-  if (c < cols - 1) neighbors.push(playerTiles[r * cols + (c + 1)])
+  if (r > 0) neighbors.push(tiles[(r - 1) * size + c])
+  if (r < size - 1) neighbors.push(tiles[(r + 1) * size + c])
+  if (c > 0) neighbors.push(tiles[r * size + (c - 1)])
+  if (c < size - 1) neighbors.push(tiles[r * size + (c + 1)])
 
   return neighbors
 }
@@ -348,8 +738,20 @@ function mixKeys(keys) {
   return randomOf(keys)
 }
 
-function rollTile(tile, index) {
-  const neighbors = getNeighbors(index)
+function resolveNeighborKey(rawKey) {
+  const components = MIX_TO_BASE[rawKey]
+  if (!components) return rawKey
+
+  const chance = MIX_TO_BASE_CHANCE[rawKey] ?? 0
+  if (Math.random() < chance) {
+    return randomOf(components)
+  }
+
+  return rawKey
+}
+
+function rollTileInGrid(tile, index, tiles, gridSize) {
+  const neighbors = getNeighborsFor(tiles, gridSize, index)
   if (neighbors.length === 0) return
 
   const currentKey = tile.dataset.colorKey
@@ -362,14 +764,14 @@ function rollTile(tile, index) {
 
     if (outcome === "copy") {
       const chosen = randomOf(neighbors)
-      nextKey = chosen.dataset.colorKey
+      nextKey = resolveNeighborKey(chosen.dataset.colorKey)
       attempts += 1
       continue
     }
 
     if (outcome === "mix2") {
       const choices = neighbors.length >= 2 ? pickDistinct(neighbors, 2) : [randomOf(neighbors)]
-      const keys = choices.map(item => item.dataset.colorKey)
+      const keys = choices.map(item => resolveNeighborKey(item.dataset.colorKey))
       nextKey = keys.length === 1 ? keys[0] : mixKeys(keys)
       attempts += 1
       continue
@@ -380,17 +782,17 @@ function rollTile(tile, index) {
         const fallback = neighbors.length === 2 ? "mix2" : "copy"
         if (fallback === "copy") {
           const chosen = randomOf(neighbors)
-          nextKey = chosen.dataset.colorKey
+          nextKey = resolveNeighborKey(chosen.dataset.colorKey)
         } else {
           const choices = pickDistinct(neighbors, 2)
-          const keys = choices.map(item => item.dataset.colorKey)
+          const keys = choices.map(item => resolveNeighborKey(item.dataset.colorKey))
           nextKey = mixKeys(keys)
         }
         attempts += 1
         continue
       }
       const choices = pickDistinct(neighbors, 3)
-      const keys = choices.map(item => item.dataset.colorKey)
+      const keys = choices.map(item => resolveNeighborKey(item.dataset.colorKey))
       nextKey = mixKeys(keys)
       attempts += 1
     }
@@ -399,31 +801,133 @@ function rollTile(tile, index) {
   setTileColor(tile, nextKey)
 }
 
-function updateConfirmState() {
-  confirmButton.disabled = selectedTiles.size === 0
+function rollTile(tile, index) {
+  const activeSize = SIZE_OPTIONS[sizeIndex]
+  rollTileInGrid(tile, index, playerTiles, activeSize)
 }
 
-function toggleSelection(tile) {
-  const index = Number(tile.dataset.index)
-  if (selectedTiles.has(index)) {
-    selectedTiles.delete(index)
-    tile.classList.remove("tile--selected")
-  } else {
-    selectedTiles.add(index)
-    tile.classList.add("tile--selected")
-  }
-  updateConfirmState()
+function checkGridMatch(tilesA, tilesB) {
+  if (tilesA.length !== tilesB.length) return false
+  return tilesA.every((tile, index) => tile.dataset.colorKey === tilesB[index].dataset.colorKey)
 }
 
 function checkWin() {
-  if (playerTiles.length !== goalTiles.length) return false
-  return playerTiles.every((tile, index) => tile.dataset.colorKey === goalTiles[index].dataset.colorKey)
+  return checkGridMatch(playerTiles, goalTiles)
+}
+
+function loadLeaderboard() {
+  const raw = localStorage.getItem(LEADERBOARD_KEY)
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .map(value => Number(value))
+      .filter(value => Number.isInteger(value) && value > 0)
+      .sort((a, b) => a - b)
+      .slice(0, 10)
+  } catch {
+    return []
+  }
+}
+
+function saveLeaderboard() {
+  localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboard))
+}
+
+function renderLeaderboard() {
+  leaderboardList.innerHTML = ""
+  leaderboard.forEach(score => {
+    const item = document.createElement("li")
+    item.textContent = `${score} steps`
+    leaderboardList.appendChild(item)
+  })
+  leaderboardEmpty.style.display = leaderboard.length === 0 ? "block" : "none"
+}
+
+function addLeaderboardScore(score) {
+  if (score <= 0) return
+  leaderboard.push(score)
+  leaderboard.sort((a, b) => a - b)
+  leaderboard = leaderboard.slice(0, 10)
+  saveLeaderboard()
+  renderLeaderboard()
+}
+
+function hideStartScreen() {
+  startOverlay.classList.add("is-hidden")
+}
+
+function showStartScreen() {
+  startOverlay.classList.remove("is-hidden")
+}
+
+function showTutorial() {
+  tutorialStepIndex = 0
+  renderTutorialStep()
+  tutorialOverlay.classList.add("is-visible")
+  tutorialOverlay.setAttribute("aria-hidden", "false")
+}
+
+function hideTutorial() {
+  tutorialOverlay.classList.remove("is-visible")
+  tutorialOverlay.setAttribute("aria-hidden", "true")
+}
+
+function buildTutorialGrid(size, container, keys, isInteractive, onTap) {
+  container.style.gridTemplateColumns = `repeat(${size}, minmax(0, 1fr))`
+  container.innerHTML = ""
+  const tiles = []
+
+  for (let index = 0; index < size * size; index += 1) {
+    const tile = document.createElement("button")
+    tile.type = "button"
+    tile.className = "tile"
+    tile.dataset.index = String(index)
+    setTileColor(tile, keys[index])
+    if (isInteractive && onTap) {
+      tile.addEventListener("click", () => onTap(tile, index))
+    } else {
+      tile.disabled = true
+      tile.style.cursor = "default"
+    }
+    container.appendChild(tile)
+    tiles.push(tile)
+  }
+
+  return tiles
+}
+
+function updateTutorialButtons() {
+  tutorialPrevButton.disabled = tutorialStepIndex === 0
+  tutorialNextButton.textContent = tutorialStepIndex === TUTORIAL_STEPS.length - 1 ? "Finish" : "Next"
+}
+
+function refreshTutorialStatus() {
+  const matched = checkGridMatch(tutorialPlayerTiles, tutorialGoalTiles)
+  tutorialStatus.textContent = matched
+    ? "Nice. You matched this step's target."
+    : "Try to match the target grid on the right."
+}
+
+function renderTutorialStep() {
+  const step = TUTORIAL_STEPS[tutorialStepIndex]
+  tutorialTitle.textContent = step.title
+  tutorialText.textContent = step.text
+
+  tutorialPlayerTiles = buildTutorialGrid(step.size, tutorialBoard, step.player, true, (tile, index) => {
+    rollTileInGrid(tile, index, tutorialPlayerTiles, step.size)
+    refreshTutorialStatus()
+  })
+  tutorialGoalTiles = buildTutorialGrid(step.size, tutorialGoalBoard, step.goal, false, null)
+
+  updateTutorialButtons()
+  refreshTutorialStatus()
 }
 
 function showWin() {
   winOverlay.classList.add("is-visible")
   winOverlay.setAttribute("aria-hidden", "false")
-  confirmButton.disabled = true
   winStepsValue.textContent = String(steps)
 }
 
@@ -432,31 +936,68 @@ function hideWin() {
   winOverlay.setAttribute("aria-hidden", "true")
 }
 
-function handleConfirm() {
-  if (selectedTiles.size === 0) return
-  const indices = Array.from(selectedTiles)
-  selectedTiles.clear()
+function setUndoState(enabled) {
+  canUndo = enabled
+  undoButton.disabled = !enabled
+}
 
-  indices.forEach(index => {
-    const tile = playerTiles[index]
-    tile.classList.remove("tile--selected")
-    rollTile(tile, index)
+function snapshotPlayerState() {
+  return playerTiles.map(tile => tile.dataset.colorKey)
+}
+
+function restorePlayerState(state) {
+  state.forEach((key, index) => {
+    setTileColor(playerTiles[index], key)
   })
+}
 
+function handleTileTap(tile, index) {
+  lastPlayerState = snapshotPlayerState()
+  rollTile(tile, index)
   steps += 1
   stepsValue.textContent = String(steps)
-  updateConfirmState()
+  setUndoState(true)
 
   if (checkWin()) {
+    addLeaderboardScore(steps)
     showWin()
   }
 }
 
-function buildGrid(rows, cols, container, isInteractive, isRandomized, fixedKey, randomKeys = BASE_KEYS) {
+function handleUndo() {
+  if (!canUndo || !lastPlayerState) return
+  restorePlayerState(lastPlayerState)
+  steps = Math.max(0, steps - 1)
+  stepsValue.textContent = String(steps)
+  hideWin()
+  lastPlayerState = null
+  setUndoState(false)
+}
+
+function updateSizeButtonLabel() {
+  const size = SIZE_OPTIONS[sizeIndex]
+  sizeButton.textContent = `Level: ${size}`
+}
+
+function buildGrid(
+  rows,
+  cols,
+  container,
+  isInteractive,
+  isRandomized,
+  fixedKey,
+  randomKeys = BASE_KEYS,
+  requiredKeys = [],
+  randomWeights = null
+) {
   container.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`
   container.innerHTML = ""
 
   const tiles = []
+  const totalTiles = rows * cols
+  const randomStartKeys = isRandomized
+    ? buildRandomStartKeys(totalTiles, randomKeys, requiredKeys, randomWeights)
+    : null
 
   for (let r = 0; r < rows; r += 1) {
     for (let c = 0; c < cols; c += 1) {
@@ -466,16 +1007,17 @@ function buildGrid(rows, cols, container, isInteractive, isRandomized, fixedKey,
       tile.dataset.index = String(r * cols + c)
       tile.setAttribute("aria-label", `Tile ${r + 1}, ${c + 1}`)
 
+      const index = r * cols + c
       const startingKey = fixedKey
         ? fixedKey
         : isRandomized
-          ? randomOf(randomKeys)
+          ? randomStartKeys[index]
           : BASE_KEYS[Math.min(BASE_KEYS.length - 1, Math.floor((c / cols) * BASE_KEYS.length))]
 
       setTileColor(tile, startingKey)
 
       if (isInteractive) {
-        tile.addEventListener("click", () => toggleSelection(tile))
+        tile.addEventListener("click", () => handleTileTap(tile, Number(tile.dataset.index)))
       } else {
         tile.disabled = true
         tile.style.cursor = "default"
@@ -490,20 +1032,70 @@ function buildGrid(rows, cols, container, isInteractive, isRandomized, fixedKey,
 }
 
 function resetGame() {
-  selectedTiles.clear()
+  const activeSize = SIZE_OPTIONS[sizeIndex]
   steps = 0
   stepsValue.textContent = "0"
+  lastPlayerState = null
+  setUndoState(false)
   hideWin()
 
-  playerTiles = buildGrid(rows, cols, board, true, false)
-  goalTiles = buildGrid(rows, cols, goalBoard, false, true, null, ALL_KEYS)
-  updateConfirmState()
+  playerTiles = buildGrid(
+    activeSize,
+    activeSize,
+    board,
+    true,
+    true,
+    null,
+    ["R", "G", "B", "W"],
+    ["R", "G", "B", "W"],
+    PLAYER_START_WEIGHTS
+  )
+  goalTiles = buildGrid(
+    activeSize,
+    activeSize,
+    goalBoard,
+    false,
+    true,
+    null,
+    ALL_KEYS,
+    [],
+    GOAL_COLOR_WEIGHTS
+  )
 }
 
-confirmButton.addEventListener("click", handleConfirm)
+startButton.addEventListener("click", () => {
+  resetGame()
+  hideStartScreen()
+})
+tutorialButton.addEventListener("click", showTutorial)
+tutorialPrevButton.addEventListener("click", () => {
+  tutorialStepIndex = Math.max(0, tutorialStepIndex - 1)
+  renderTutorialStep()
+})
+tutorialNextButton.addEventListener("click", () => {
+  if (tutorialStepIndex >= TUTORIAL_STEPS.length - 1) {
+    hideTutorial()
+    return
+  }
+  tutorialStepIndex += 1
+  renderTutorialStep()
+})
+tutorialResetButton.addEventListener("click", renderTutorialStep)
+sizeButton.addEventListener("click", () => {
+  sizeIndex = (sizeIndex + 1) % SIZE_OPTIONS.length
+  updateSizeButtonLabel()
+})
+backToMenuButton.addEventListener("click", hideTutorial)
+menuButton.addEventListener("click", () => {
+  resetGame()
+  showStartScreen()
+})
+undoButton.addEventListener("click", handleUndo)
 playAgainButton.addEventListener("click", resetGame)
 
-resetGame()
+leaderboard = loadLeaderboard()
+renderLeaderboard()
+updateSizeButtonLabel()
     </script>
   </body>
 </html>
