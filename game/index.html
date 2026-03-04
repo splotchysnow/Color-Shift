@@ -39,7 +39,18 @@ body {
   display: grid;
   grid-template-columns: 1fr;
   gap: 14px;
-  align-items: center;
+  align-items: start;
+}
+
+.player-layout {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.player-board-wrap {
+  position: relative;
+  width: fit-content;
 }
 
 .panel {
@@ -110,6 +121,65 @@ body {
   border-style: dashed;
 }
 
+.choice-panel {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  border: 1px solid #1f2937;
+  background: rgba(15, 23, 42, 0.96);
+  border-radius: 14px;
+  padding: 10px 10px 12px;
+  display: grid;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+}
+
+.choice-panel.is-hidden {
+  display: none;
+}
+
+.choice-panel__title {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.choice-list {
+  display: grid;
+  grid-template-columns: repeat(2, var(--tile-size));
+  gap: 8px;
+  justify-content: center;
+}
+
+.choice-btn {
+  border: 2px solid #020617;
+  border-radius: 10px;
+  width: var(--tile-size);
+  height: var(--tile-size);
+  color: #f8fafc;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: transform 120ms ease, filter 120ms ease;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.choice-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+
+.choice-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 .confirm {
   padding: 10px 22px;
   border-radius: 999px;
@@ -167,6 +237,9 @@ body {
   transition: transform 120ms ease, background 140ms ease, border-color 140ms ease;
   user-select: none;
   caret-color: transparent;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.04em;
 }
 
 .tile:hover {
@@ -177,28 +250,11 @@ body {
   transform: translateY(0) scale(0.98);
 }
 
-.description {
-  width: min(460px, 100%);
-  background: rgba(15, 23, 42, 0.7);
-  border: 1px solid #1f2937;
-  border-radius: 14px;
-  padding: 12px 14px;
+.tile--active {
+  outline: 3px solid #38bdf8;
+  outline-offset: 2px;
 }
 
-.description h3 {
-  margin: 0 0 8px;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.description p {
-  margin: 0;
-  color: var(--text);
-  font-size: 13px;
-  line-height: 1.4;
-}
 
 .win-overlay {
   position: fixed;
@@ -235,9 +291,20 @@ body {
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 14px;
+  gap: 12px;
   padding: 28px 18px 36px;
   text-align: center;
+}
+
+.start-hero {
+  width: min(460px, 94vw);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.85), rgba(7, 14, 30, 0.8));
+  border: 1px solid #1f2937;
+  border-radius: 16px;
+  padding: 18px 14px 14px;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
 }
 
 .start-actions {
@@ -249,15 +316,91 @@ body {
 
 .start-title {
   margin: 0;
-  font-size: 28px;
+  font-size: 32px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(56, 189, 248, 0.28);
 }
 
 .start-subtitle {
   margin: 0;
   color: var(--muted);
   font-size: 14px;
+}
+
+.start-preview {
+  display: grid;
+  grid-template-columns: repeat(7, 34px);
+  gap: 8px;
+}
+
+.start-preview__tile {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 6px 14px rgba(2, 6, 23, 0.45);
+  animation: bob 2.6s ease-in-out infinite;
+}
+
+.start-preview__tile:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.start-preview__tile:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.start-preview__tile:nth-child(4) {
+  animation-delay: 0.6s;
+}
+
+.start-preview__tile--r {
+  background: #ef4444;
+  color: #f8fafc;
+}
+
+.start-preview__tile--g {
+  background: #22c55e;
+  color: #f8fafc;
+}
+
+.start-preview__tile--b {
+  background: #3b82f6;
+  color: #f8fafc;
+}
+
+.start-preview__tile--w {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.start-preview__tile--y {
+  background: #facc15;
+  color: #0f172a;
+}
+
+.start-preview__tile--c {
+  background: #22d3ee;
+  color: #0f172a;
+}
+
+.start-preview__tile--m {
+  background: #a855f7;
+  color: #f8fafc;
+}
+
+@keyframes bob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
 }
 
 .leaderboard {
@@ -355,9 +498,40 @@ body {
   gap: 10px;
 }
 
+.tutorial-choice {
+  margin: 4px 0 10px;
+  border: 1px solid #1f2937;
+  background: rgba(15, 23, 42, 0.72);
+  border-radius: 12px;
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.tutorial-choice__title {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tutorial-choice.is-hidden {
+  display: none;
+}
+
+.tutorial-stage.is-hidden {
+  display: none;
+}
+
 @media (max-width: 420px) {
   .tutorial-stage {
     grid-template-columns: 1fr;
+  }
+
+  .choice-panel {
+    top: 6px;
+    left: 6px;
   }
 }
 
@@ -449,20 +623,6 @@ body {
     font-size: 16px;
   }
 
-  .description {
-    width: min(520px, 100%);
-    border-radius: 16px;
-    padding: 18px 22px;
-  }
-
-  .description h3 {
-    font-size: 16px;
-  }
-
-  .description p {
-    font-size: 16px;
-  }
-
   .win-card {
     width: min(420px, 88vw);
     padding: 28px 32px;
@@ -485,38 +645,49 @@ body {
           <button id="undo" class="confirm confirm--undo" disabled>Undo</button>
         </div>
         <h2 class="panel__title">Player Grid</h2>
-        <div class="board" id="board" aria-label="Player grid"></div>
+        <div class="player-layout">
+          <div class="player-board-wrap">
+            <div class="board" id="board" aria-label="Player grid"></div>
+            <aside id="choicePanel" class="choice-panel is-hidden" aria-label="Available color choices">
+              <h3 class="choice-panel__title">Choices</h3>
+              <div id="choiceList" class="choice-list"></div>
+              <p id="choiceEmpty" class="choice-empty">Tap a tile to see all valid color outcomes.</p>
+            </aside>
+          </div>
+        </div>
       </section>
       <section class="panel">
         <h2 class="panel__title">Goal Grid</h2>
         <div class="board board--goal" id="goalBoard" aria-label="Goal grid"></div>
       </section>
     </main>
-    <section class="description" aria-label="Game description">
-      <h3>How to Play</h3>
-      <p>
-        Tap a tile to roll it instantly. Each tapped tile changes based on its
-        neighbors: it can copy
-        one neighbor’s color or mix two or three neighbors into a preset color.
-        The goal grid shows a target pattern to match.
-      </p>
-      <div class="panel__controls" style="margin-top: 12px;">
-        <button id="menuButton" class="confirm confirm--menu">Back To Menu</button>
-      </div>
-    </section>
+    <div class="panel__controls" style="margin-top: 4px;">
+      <button id="menuButton" class="confirm confirm--menu">Back To Menu</button>
+    </div>
     <div class="start-overlay" id="startOverlay" aria-live="polite">
       <div class="start-card">
-        <h1 class="start-title">Color Shift</h1>
-        <p class="start-subtitle">Match the goal grid in the fewest steps.</p>
+        <section class="start-hero" aria-label="Game intro">
+          <h1 class="start-title">Color Shift</h1>
+          <div class="start-preview" aria-hidden="true">
+            <span class="start-preview__tile start-preview__tile--r">R</span>
+            <span class="start-preview__tile start-preview__tile--g">G</span>
+            <span class="start-preview__tile start-preview__tile--b">B</span>
+            <span class="start-preview__tile start-preview__tile--y">Y</span>
+            <span class="start-preview__tile start-preview__tile--c">C</span>
+            <span class="start-preview__tile start-preview__tile--m">M</span>
+            <span class="start-preview__tile start-preview__tile--w">W</span>
+          </div>
+          <p class="start-subtitle">Match the goal grid in the fewest steps.</p>
+        </section>
         <section class="leaderboard" aria-label="Leaderboard">
           <h3>Leaderboard</h3>
           <ol id="leaderboardList"></ol>
           <p id="leaderboardEmpty" class="leaderboard-empty">No scores yet.</p>
         </section>
         <div class="start-actions">
+          <button id="tutorialButton" class="confirm confirm--secondary">How To Play</button>
           <button id="sizeButton" class="confirm confirm--secondary">Level: 4</button>
           <button id="startButton" class="confirm">Start Level</button>
-          <button id="tutorialButton" class="confirm confirm--secondary">Tutorial Level</button>
         </div>
       </div>
     </div>
@@ -534,6 +705,11 @@ body {
             <div class="board board--goal" id="tutorialGoalBoard" aria-label="Tutorial goal grid"></div>
           </section>
         </div>
+        <section id="tutorialChoiceWrap" class="tutorial-choice">
+          <h3 class="tutorial-choice__title">Step Choices</h3>
+          <div id="tutorialChoiceList" class="choice-list"></div>
+          <p id="tutorialChoiceEmpty" class="choice-empty">Tap a tutorial tile to see valid choices.</p>
+        </section>
         <p id="tutorialStatus" class="tutorial-status"></p>
         <div class="tutorial-actions">
           <button id="tutorialPrevButton" class="confirm confirm--secondary">Prev</button>
@@ -554,6 +730,9 @@ body {
     <script>
 const board = document.getElementById("board")
 const goalBoard = document.getElementById("goalBoard")
+const choicePanel = document.getElementById("choicePanel")
+const choiceList = document.getElementById("choiceList")
+const choiceEmpty = document.getElementById("choiceEmpty")
 const stepsValue = document.getElementById("steps")
 const undoButton = document.getElementById("undo")
 const menuButton = document.getElementById("menuButton")
@@ -566,6 +745,10 @@ const tutorialTitle = document.getElementById("tutorialTitle")
 const tutorialText = document.getElementById("tutorialText")
 const tutorialBoard = document.getElementById("tutorialBoard")
 const tutorialGoalBoard = document.getElementById("tutorialGoalBoard")
+const tutorialStage = tutorialBoard.closest(".tutorial-stage")
+const tutorialChoiceWrap = document.getElementById("tutorialChoiceWrap")
+const tutorialChoiceList = document.getElementById("tutorialChoiceList")
+const tutorialChoiceEmpty = document.getElementById("tutorialChoiceEmpty")
 const tutorialStatus = document.getElementById("tutorialStatus")
 const tutorialPrevButton = document.getElementById("tutorialPrevButton")
 const tutorialNextButton = document.getElementById("tutorialNextButton")
@@ -590,13 +773,13 @@ const COLORS = {
 const BASE_KEYS = ["R", "G", "B"]
 const ALL_KEYS = Object.keys(COLORS)
 const GOAL_COLOR_WEIGHTS = {
-  R: 10,
-  G: 10,
-  B: 10,
-  Y: 3,
-  C: 3,
-  M: 3,
-  W: 1,
+  R: 6,
+  G: 6,
+  B: 6,
+  Y: 5,
+  C: 5,
+  M: 5,
+  W: 4,
 }
 
 const PLAYER_START_WEIGHTS = {
@@ -623,47 +806,74 @@ const MIX_TO_BASE = {
   Y: ["R", "G"],
   C: ["G", "B"],
   M: ["R", "B"],
-  W: ["R", "G", "B"],
 }
 
 const MIX_TO_BASE_CHANCE = {
   Y: 0.16,
   C: 0.16,
   M: 0.16,
-  W: 0.16,
 }
 
 let playerTiles = []
 let goalTiles = []
 let steps = 0
-let lastPlayerState = null
-let canUndo = false
+const undoHistory = []
 let leaderboard = []
+let selectedTileIndex = null
 let tutorialStepIndex = 0
 let tutorialPlayerTiles = []
 let tutorialGoalTiles = []
+let tutorialSelectedTileIndex = null
+let tutorialStepComplete = false
 
 const TUTORIAL_STEPS = [
   {
-    title: "Step 1: Tap To Roll",
-    text: "Tap any tile in Try Grid. One tile changes per tap based on neighbors.",
+    title: "1. Input Color",
+    text: "Tap any tile, then choose a color from Step Choices to apply it.",
     size: 2,
     player: ["R", "G", "B", "W"],
-    goal: ["G", "R", "B", "W"],
+    goal: ["R", "G", "B", "W"],
+    kind: "input",
   },
   {
-    title: "Step 2: Mix-2 Colors",
-    text: "Mixed colors can come from two-color combinations (Y, C, M).",
-    size: 3,
-    player: ["R", "G", "B", "Y", "C", "M", "R", "G", "B"],
-    goal: ["Y", "C", "M", "R", "G", "B", "R", "G", "B"],
+    title: "2. Easy Win Example",
+    text: "Make Try Grid match Target. When they match, this step is complete.",
+    size: 2,
+    player: ["R", "R", "R", "G"],
+    goal: ["R", "R", "R", "R"],
+    kind: "match",
   },
   {
-    title: "Step 3: Mix-3 and White",
-    text: "White (W) can form from a 3-color mix and can also break into RGB with chance.",
+    title: "3. Edge RGB Rule",
+    text: "Select an edge tile. Edge tiles always allow R, G, and B choices.",
     size: 3,
-    player: ["W", "R", "G", "B", "W", "R", "G", "B", "W"],
-    goal: ["R", "G", "B", "W", "W", "W", "R", "G", "B"],
+    player: ["W", "Y", "W", "Y", "W", "Y", "W", "Y", "W"],
+    goal: ["W", "Y", "W", "Y", "W", "Y", "W", "Y", "W"],
+    kind: "edge-rgb",
+  },
+  {
+    title: "4. Copy From Neighbor",
+    text: "Choose a tile, then pick one of its direct neighbor colors.",
+    size: 3,
+    player: ["R", "G", "B", "Y", "W", "M", "C", "R", "G"],
+    goal: ["R", "G", "B", "Y", "R", "M", "C", "R", "G"],
+    kind: "copy",
+  },
+  {
+    title: "5. Mix Between Neighbors",
+    text: "Pick the center tile and choose a mixed outcome (Y/C/M/W) from neighbors.",
+    size: 3,
+    player: ["R", "G", "B", "R", "R", "G", "B", "R", "G"],
+    goal: ["R", "G", "B", "R", "W", "G", "B", "R", "G"],
+    kind: "mix",
+  },
+  {
+    title: "6. Good Luck",
+    text: "You are ready. Start the game and match the goal in as few steps as possible.",
+    size: 0,
+    player: [],
+    goal: [],
+    kind: "finish",
   },
 ]
 
@@ -716,6 +926,8 @@ function setTileColor(tile, key) {
   tile.dataset.colorKey = key
   tile.style.background = COLORS[key]
   tile.style.borderColor = COLORS[key]
+  tile.style.color = ["Y", "C", "W"].includes(key) ? "#0f172a" : "#f8fafc"
+  tile.textContent = key
 }
 
 function getNeighborsFor(tiles, size, index) {
@@ -748,6 +960,173 @@ function resolveNeighborKey(rawKey) {
   }
 
   return rawKey
+}
+
+function mixOutcomes(keys) {
+  const sorted = [...keys].sort().join("+")
+  if (keys.length === 2 && MIX_2[sorted]) return [MIX_2[sorted]]
+  if (keys.length === 3 && MIX_3[sorted]) return [MIX_3[sorted]]
+  return [...new Set(keys)]
+}
+
+function expandNeighborKey(key) {
+  const components = MIX_TO_BASE[key]
+  if (!components) return [key]
+  return [key, ...components]
+}
+
+function getIndexCombos(length, comboSize) {
+  const combos = []
+  function build(startIndex, combo) {
+    if (combo.length === comboSize) {
+      combos.push([...combo])
+      return
+    }
+    for (let i = startIndex; i < length; i += 1) {
+      combo.push(i)
+      build(i + 1, combo)
+      combo.pop()
+    }
+  }
+  build(0, [])
+  return combos
+}
+
+function isEdgeIndex(index, size) {
+  const row = Math.floor(index / size)
+  const col = index % size
+  return row === 0 || col === 0 || row === size - 1 || col === size - 1
+}
+
+function getPossibleColorsForGrid(index, tiles, size, includeEdgeRgb = false) {
+  const neighbors = getNeighborsFor(tiles, size, index)
+  if (neighbors.length === 0) return []
+
+  const outcomes = new Set()
+
+  neighbors.forEach(neighbor => {
+    expandNeighborKey(neighbor.dataset.colorKey).forEach(key => outcomes.add(key))
+  })
+
+  if (neighbors.length >= 2) {
+    const pairCombos = getIndexCombos(neighbors.length, 2)
+    pairCombos.forEach(([aIndex, bIndex]) => {
+      const aOptions = expandNeighborKey(neighbors[aIndex].dataset.colorKey)
+      const bOptions = expandNeighborKey(neighbors[bIndex].dataset.colorKey)
+      aOptions.forEach(aKey => {
+        bOptions.forEach(bKey => {
+          mixOutcomes([aKey, bKey]).forEach(key => outcomes.add(key))
+        })
+      })
+    })
+  }
+
+  if (neighbors.length >= 3) {
+    const triCombos = getIndexCombos(neighbors.length, 3)
+    triCombos.forEach(([aIndex, bIndex, cIndex]) => {
+      const aOptions = expandNeighborKey(neighbors[aIndex].dataset.colorKey)
+      const bOptions = expandNeighborKey(neighbors[bIndex].dataset.colorKey)
+      const cOptions = expandNeighborKey(neighbors[cIndex].dataset.colorKey)
+      aOptions.forEach(aKey => {
+        bOptions.forEach(bKey => {
+          cOptions.forEach(cKey => {
+            mixOutcomes([aKey, bKey, cKey]).forEach(key => outcomes.add(key))
+          })
+        })
+      })
+    })
+  }
+
+  // Edge rule: border tiles can always choose base RGB.
+  if (includeEdgeRgb && isEdgeIndex(index, size)) {
+    BASE_KEYS.forEach(key => outcomes.add(key))
+  }
+
+  const order = ["R", "G", "B", "Y", "C", "M", "W"]
+  return order.filter(key => outcomes.has(key))
+}
+
+function getPossibleColorsForTile(index) {
+  const activeSize = SIZE_OPTIONS[sizeIndex]
+  return getPossibleColorsForGrid(index, playerTiles, activeSize, true)
+}
+
+function clearTileSelection() {
+  if (selectedTileIndex === null) return
+  playerTiles[selectedTileIndex]?.classList.remove("tile--active")
+  selectedTileIndex = null
+}
+
+function closeChoicePanel() {
+  clearTileSelection()
+  renderChoicePanel([])
+}
+
+function positionChoicePanelNearTile(tile) {
+  if (choicePanel.classList.contains("is-hidden")) return
+  const wrap = tile.closest(".player-board-wrap")
+  if (!wrap) return
+
+  const margin = 8
+  const offset = 14
+  const panelWidth = choicePanel.offsetWidth || 150
+  const panelHeight = choicePanel.offsetHeight || 130
+
+  let left = tile.offsetLeft + tile.offsetWidth + offset
+  let top = tile.offsetTop - 6
+
+  const maxLeft = wrap.clientWidth - panelWidth - margin
+  const maxTop = wrap.clientHeight - panelHeight - margin
+
+  if (left > maxLeft) {
+    left = tile.offsetLeft - panelWidth - offset
+  }
+
+  left = Math.max(margin, Math.min(left, maxLeft))
+  top = Math.max(margin, Math.min(top, maxTop))
+
+  choicePanel.style.left = `${left}px`
+  choicePanel.style.top = `${top}px`
+}
+
+function renderChoicePanel(colors) {
+  choiceList.innerHTML = ""
+  if (colors.length === 0) {
+    choicePanel.classList.add("is-hidden")
+    choiceEmpty.style.display = "block"
+    return
+  }
+
+  choicePanel.classList.remove("is-hidden")
+  choiceEmpty.style.display = "none"
+  colors.forEach(key => {
+    const button = document.createElement("button")
+    button.type = "button"
+    button.className = "choice-btn"
+    button.textContent = key
+    button.style.background = COLORS[key]
+    button.style.borderColor = COLORS[key]
+    button.style.color = ["Y", "C", "W"].includes(key) ? "#0f172a" : "#f8fafc"
+    button.addEventListener("click", () => applyColorChoice(key))
+    choiceList.appendChild(button)
+  })
+}
+
+function applyColorChoice(key) {
+  if (selectedTileIndex === null) return
+  undoHistory.push(snapshotPlayerState())
+  if (undoHistory.length > 30) undoHistory.shift()
+  setTileColor(playerTiles[selectedTileIndex], key)
+  steps += 1
+  stepsValue.textContent = String(steps)
+  setUndoState(undoHistory.length > 0)
+  clearTileSelection()
+  renderChoicePanel([])
+
+  if (checkWin()) {
+    addLeaderboardScore(steps)
+    showWin()
+  }
 }
 
 function rollTileInGrid(tile, index, tiles, gridSize) {
@@ -864,6 +1243,7 @@ function showStartScreen() {
 
 function showTutorial() {
   tutorialStepIndex = 0
+  tutorialStepComplete = false
   renderTutorialStep()
   tutorialOverlay.classList.add("is-visible")
   tutorialOverlay.setAttribute("aria-hidden", "false")
@@ -872,10 +1252,12 @@ function showTutorial() {
 function hideTutorial() {
   tutorialOverlay.classList.remove("is-visible")
   tutorialOverlay.setAttribute("aria-hidden", "true")
+  clearTutorialSelection()
+  renderTutorialChoices([])
 }
 
 function buildTutorialGrid(size, container, keys, isInteractive, onTap) {
-  container.style.gridTemplateColumns = `repeat(${size}, minmax(0, 1fr))`
+  container.style.gridTemplateColumns = `repeat(${size}, var(--tile-size))`
   container.innerHTML = ""
   const tiles = []
 
@@ -900,26 +1282,144 @@ function buildTutorialGrid(size, container, keys, isInteractive, onTap) {
 
 function updateTutorialButtons() {
   tutorialPrevButton.disabled = tutorialStepIndex === 0
-  tutorialNextButton.textContent = tutorialStepIndex === TUTORIAL_STEPS.length - 1 ? "Finish" : "Next"
+  tutorialNextButton.textContent = tutorialStepIndex === TUTORIAL_STEPS.length - 1 ? "Start Game" : "Next"
+}
+
+function clearTutorialSelection() {
+  if (tutorialSelectedTileIndex === null) return
+  tutorialPlayerTiles[tutorialSelectedTileIndex]?.classList.remove("tile--active")
+  tutorialSelectedTileIndex = null
+}
+
+function renderTutorialChoices(colors) {
+  tutorialChoiceList.innerHTML = ""
+  if (colors.length === 0) {
+    tutorialChoiceEmpty.style.display = "block"
+    return
+  }
+
+  tutorialChoiceEmpty.style.display = "none"
+  colors.forEach(key => {
+    const button = document.createElement("button")
+    button.type = "button"
+    button.className = "choice-btn"
+    button.textContent = key
+    button.style.background = COLORS[key]
+    button.style.borderColor = COLORS[key]
+    button.style.color = ["Y", "C", "W"].includes(key) ? "#0f172a" : "#f8fafc"
+    button.addEventListener("click", () => applyTutorialChoice(key))
+    tutorialChoiceList.appendChild(button)
+  })
 }
 
 function refreshTutorialStatus() {
-  const matched = checkGridMatch(tutorialPlayerTiles, tutorialGoalTiles)
-  tutorialStatus.textContent = matched
-    ? "Nice. You matched this step's target."
-    : "Try to match the target grid on the right."
+  const step = TUTORIAL_STEPS[tutorialStepIndex]
+
+  if (step.kind === "finish") {
+    tutorialStatus.textContent = "Press Start Game to begin."
+    return
+  }
+
+  if (step.kind === "match") {
+    tutorialStepComplete = checkGridMatch(tutorialPlayerTiles, tutorialGoalTiles)
+    tutorialStatus.textContent = tutorialStepComplete
+      ? "Perfect. This is how win matching works."
+      : "Match Try Grid to Target."
+    return
+  }
+
+  if (step.kind === "edge-rgb") {
+    tutorialStatus.textContent = tutorialStepComplete
+      ? "Great. Edge tiles include RGB choices."
+      : "Select any edge tile and confirm R, G, and B appear in choices."
+    return
+  }
+
+  if (step.kind === "mix") {
+    tutorialStatus.textContent = tutorialStepComplete
+      ? "Nice. You used a mixed result from neighbors."
+      : "Use the center tile and choose a mixed color (Y/C/M/W)."
+    return
+  }
+
+  if (step.kind === "copy") {
+    tutorialStatus.textContent = tutorialStepComplete
+      ? "Great. You copied a direct neighbor color."
+      : "Pick a tile and choose one of its direct neighbor colors."
+    return
+  }
+
+  tutorialStatus.textContent = tutorialStepComplete
+    ? "Good. You applied a color choice."
+    : "Tap a tile and apply a color from choices."
+}
+
+function handleTutorialTileTap(tile, index) {
+  const step = TUTORIAL_STEPS[tutorialStepIndex]
+  if (step.kind === "finish") return
+
+  if (tutorialSelectedTileIndex !== null && tutorialSelectedTileIndex !== index) {
+    tutorialPlayerTiles[tutorialSelectedTileIndex]?.classList.remove("tile--active")
+  }
+  tutorialSelectedTileIndex = index
+  tile.classList.add("tile--active")
+
+  const choices = getPossibleColorsForGrid(index, tutorialPlayerTiles, step.size, true)
+  renderTutorialChoices(choices)
+
+  if (step.kind === "edge-rgb") {
+    const isEdge = isEdgeIndex(index, step.size)
+    const hasRgb = BASE_KEYS.every(key => choices.includes(key))
+    tutorialStepComplete = isEdge && hasRgb
+    refreshTutorialStatus()
+  }
+}
+
+function applyTutorialChoice(key) {
+  if (tutorialSelectedTileIndex === null) return
+  const step = TUTORIAL_STEPS[tutorialStepIndex]
+  const selectedIndex = tutorialSelectedTileIndex
+
+  if (step.kind === "copy") {
+    const neighbors = getNeighborsFor(tutorialPlayerTiles, step.size, selectedIndex)
+    const neighborKeys = neighbors.map(tile => tile.dataset.colorKey)
+    tutorialStepComplete = neighborKeys.includes(key)
+  }
+
+  setTileColor(tutorialPlayerTiles[tutorialSelectedTileIndex], key)
+
+  if (step.kind === "input") {
+    tutorialStepComplete = true
+  }
+
+  if (step.kind === "mix") {
+    tutorialStepComplete = ["Y", "C", "M", "W"].includes(key)
+  }
+
+  clearTutorialSelection()
+  renderTutorialChoices([])
+  refreshTutorialStatus()
 }
 
 function renderTutorialStep() {
   const step = TUTORIAL_STEPS[tutorialStepIndex]
   tutorialTitle.textContent = step.title
   tutorialText.textContent = step.text
+  tutorialStepComplete = false
+  clearTutorialSelection()
+  renderTutorialChoices([])
 
-  tutorialPlayerTiles = buildTutorialGrid(step.size, tutorialBoard, step.player, true, (tile, index) => {
-    rollTileInGrid(tile, index, tutorialPlayerTiles, step.size)
-    refreshTutorialStatus()
-  })
-  tutorialGoalTiles = buildTutorialGrid(step.size, tutorialGoalBoard, step.goal, false, null)
+  const isFinish = step.kind === "finish"
+  tutorialStage.classList.toggle("is-hidden", isFinish)
+  tutorialChoiceWrap.classList.toggle("is-hidden", isFinish)
+
+  if (!isFinish) {
+    tutorialPlayerTiles = buildTutorialGrid(step.size, tutorialBoard, step.player, true, handleTutorialTileTap)
+    tutorialGoalTiles = buildTutorialGrid(step.size, tutorialGoalBoard, step.goal, false, null)
+  } else {
+    tutorialPlayerTiles = []
+    tutorialGoalTiles = []
+  }
 
   updateTutorialButtons()
   refreshTutorialStatus()
@@ -937,7 +1437,6 @@ function hideWin() {
 }
 
 function setUndoState(enabled) {
-  canUndo = enabled
   undoButton.disabled = !enabled
 }
 
@@ -952,26 +1451,24 @@ function restorePlayerState(state) {
 }
 
 function handleTileTap(tile, index) {
-  lastPlayerState = snapshotPlayerState()
-  rollTile(tile, index)
-  steps += 1
-  stepsValue.textContent = String(steps)
-  setUndoState(true)
-
-  if (checkWin()) {
-    addLeaderboardScore(steps)
-    showWin()
+  if (selectedTileIndex !== null && selectedTileIndex !== index) {
+    playerTiles[selectedTileIndex]?.classList.remove("tile--active")
   }
+  selectedTileIndex = index
+  tile.classList.add("tile--active")
+  renderChoicePanel(getPossibleColorsForTile(index))
+  positionChoicePanelNearTile(tile)
 }
 
 function handleUndo() {
-  if (!canUndo || !lastPlayerState) return
-  restorePlayerState(lastPlayerState)
+  const previousState = undoHistory.pop()
+  if (!previousState) return
+  restorePlayerState(previousState)
   steps = Math.max(0, steps - 1)
   stepsValue.textContent = String(steps)
   hideWin()
-  lastPlayerState = null
-  setUndoState(false)
+  setUndoState(undoHistory.length > 0)
+  closeChoicePanel()
 }
 
 function updateSizeButtonLabel() {
@@ -990,7 +1487,7 @@ function buildGrid(
   requiredKeys = [],
   randomWeights = null
 ) {
-  container.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`
+  container.style.gridTemplateColumns = `repeat(${cols}, var(--tile-size))`
   container.innerHTML = ""
 
   const tiles = []
@@ -1035,8 +1532,9 @@ function resetGame() {
   const activeSize = SIZE_OPTIONS[sizeIndex]
   steps = 0
   stepsValue.textContent = "0"
-  lastPlayerState = null
+  undoHistory.length = 0
   setUndoState(false)
+  closeChoicePanel()
   hideWin()
 
   playerTiles = buildGrid(
@@ -1067,6 +1565,15 @@ startButton.addEventListener("click", () => {
   resetGame()
   hideStartScreen()
 })
+document.addEventListener("click", event => {
+  const target = event.target
+  if (!(target instanceof Element)) return
+  if (choicePanel.contains(target)) return
+  if (board.contains(target)) return
+  if (selectedTileIndex !== null) {
+    closeChoicePanel()
+  }
+})
 tutorialButton.addEventListener("click", showTutorial)
 tutorialPrevButton.addEventListener("click", () => {
   tutorialStepIndex = Math.max(0, tutorialStepIndex - 1)
@@ -1075,10 +1582,21 @@ tutorialPrevButton.addEventListener("click", () => {
 tutorialNextButton.addEventListener("click", () => {
   if (tutorialStepIndex >= TUTORIAL_STEPS.length - 1) {
     hideTutorial()
+    resetGame()
+    hideStartScreen()
     return
   }
-  tutorialStepIndex += 1
-  renderTutorialStep()
+
+  const currentStep = TUTORIAL_STEPS[tutorialStepIndex]
+  if (currentStep.kind !== "finish" && !tutorialStepComplete) {
+    tutorialStatus.textContent = "Complete this step first before moving on."
+    return
+  }
+
+  if (tutorialStepIndex < TUTORIAL_STEPS.length - 1) {
+    tutorialStepIndex += 1
+    renderTutorialStep()
+  }
 })
 tutorialResetButton.addEventListener("click", renderTutorialStep)
 sizeButton.addEventListener("click", () => {
