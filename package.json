@@ -1,10 +1,12 @@
 {
   "name": "color-shift",
   "version": "1.0.0",
-  "description": "Color Shift desktop build",
+  "description": "Color Shift: a light-mixing puzzle game",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "serve": "node tools/serve.js",
+    "test": "node --test tests/",
     "dist": "electron-builder --win portable",
     "dist:installer": "electron-builder --win nsis"
   },
@@ -20,7 +22,9 @@
     },
     "files": [
       "main.js",
-      "game/**/*"
+      "index.html",
+      "css/**/*",
+      "js/**/*"
     ],
     "win": {
       "target": [

@@ -1,6 +1,6 @@
 # Color Shift
 
-A minimalist color-mixing puzzle where you select tiles and watch them shift based on neighboring colors. Match the goal grid in as few steps as possible using R/G/B mixing rules that produce new colors. Quick to learn, satisfying to master.
+A light-mixing puzzle. Shine coloured light on a grid and match the target picture in as few moves as you can.
 
 🎮 **[Play on itch.io](https://splotcha.itch.io/color-shift)**
 
@@ -8,32 +8,47 @@ A minimalist color-mixing puzzle where you select tiles and watch them shift bas
 
 ## How to Play
 
-1. Tap any tile to see its valid color choices
-2. Choose a color to apply it — tiles can copy a neighbor's color or mix two neighbors together
-3. Match the **Goal Grid** in as few steps as possible
+1. Pick a brush colour from the palette.
+2. Tap a tile. The light lands on that tile **and its four neighbours**.
+3. Make every tile match the target dot in its corner.
 
-### Color Mixing Rules
+### Light rules
 
-| Mix | Result |
+| Light | Result |
+|-------|--------|
+| Red + Green | Yellow |
+| Green + Blue | Cyan |
+| Red + Blue | Magenta |
+| Red + Green + Blue | White |
+| Same colour again | Cancels out (Red + Red = Dark) |
+
+- Mixed brushes (Yellow, Cyan, Magenta, White) shine several colours in **one move**.
+- 🔒 Locked tiles can't be tapped, but light from neighbours still reaches them.
+- Every puzzle has a **par**: the true minimum number of moves, worked out by the game's solver. Match par for ★★★.
+
+### Controls
+
+| Key | Action |
 |-----|--------|
-| R + G | Yellow |
-| G + B | Cyan |
-| R + B | Magenta |
-| R + G + B | White |
+| `1`–`7` / right-click | Choose brush |
+| `Z` / `Backspace` | Undo |
+| `R` | Restart |
+| `H` | Hint (caps the level at ★★) |
+| `L` | Show colour letters (colour-blind aid) |
+| `M` | Sound on/off |
+| `Esc` | Back |
 
-- **Edge tiles** always allow R, G, and B as inputs
-- **Interior tiles** can copy a neighbor's color or mix adjacent neighbors
-- Use **Undo** if you make a mistake
+Hover a tile with the mouse to preview what it will become.
 
 ---
 
-## Features
+## Modes
 
-- Grid sizes from 2×2 up to 8×8
-- Built-in tutorial covering all mechanics
-- Local leaderboard — compete against your own best scores
-- Colorblind-friendly design
-- Mouse and touchscreen support
+- **Levels**: 24 levels that bring in one new idea at a time.
+- **Daily Puzzle**: the same puzzle for everyone each day, with a shareable result.
+- **Endless**: rounds that keep getting harder.
+
+Progress, stars and settings are saved in local storage.
 
 ---
 
@@ -41,14 +56,20 @@ A minimalist color-mixing puzzle where you select tiles and watch them shift bas
 
 ```bash
 npm install
-npm start
+npm start        # desktop app (Electron)
+npm run serve    # or play in a browser at http://localhost:5178
+npm test         # solver and level tests
 ```
 
-Requires [Node.js](https://nodejs.org/). Built with [Electron](https://www.electronjs.org/).
+Requires [Node.js](https://nodejs.org/).
 
 ---
 
-## Tech Stack
+## Project Layout
 
-- HTML / CSS / Vanilla JS
-- Electron (desktop wrapper)
+- `index.html`, `css/style.css`: page and styles
+- `js/engine.js`: puzzle rules, generator and exact solver (no DOM)
+- `js/levels.js`: campaign, daily and endless definitions
+- `js/game.js`: UI, input, saving
+- `js/audio.js`: small WebAudio sound effects
+- `tests/`: Node tests for the engine and every level

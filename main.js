@@ -11,7 +11,7 @@ function createWindow() {
     backgroundColor: "#0b1221",
   })
 
-  win.loadFile(path.join(__dirname, "", "index.html"))
+  win.loadFile(path.join(__dirname, "index.html"))
 }
 
 app.whenReady().then(() => {
