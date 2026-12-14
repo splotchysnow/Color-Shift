@@ -522,7 +522,7 @@
     if (!sol || !sol.presses.length) return
     // Prefer a hint that uses the brush already selected, so it reads naturally.
     const step = sol.presses.find(p => p.brush === current.brush) || sol.presses[0]
-    if (!current.hinted) toast("Hint used — this level is capped at ★★")
+    if (!current.hinted) toast("Hint used. This level is capped at ★★")
     current.hinted = true
     current.hintIndex = step.index
     selectBrush(step.brush, true)
@@ -580,7 +580,7 @@
       .join("")
     const overBy = current.moves - par
     el.winDetail.textContent =
-      overBy <= 0 ? `${current.moves} moves — right on par.` : `${current.moves} moves · par is ${par} (${overBy} over)`
+      overBy <= 0 ? `${current.moves} moves, right on par.` : `${current.moves} moves · par is ${par} (${overBy} over)`
     if (current.hinted) extra = (extra ? extra + " " : "") + "Solve without hints for ★★★."
     el.winExtra.textContent = extra
     el.next.textContent = nextLabel
