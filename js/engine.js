@@ -244,32 +244,70 @@
     return cells
   }
 
+  /** Up to `count` cells whose plus-shaped areas never touch each other. */
+  function pickDisjoint(rng, size, candidates, count) {
+    const pool = pickDistinct(rng, candidates, candidates.length)
+    const used = new Set()
+    const out = []
+    for (const cell of pool) {
+      if (out.length === count) break
+      const area = areaOf(size, cell)
+      if (area.some(j => used.has(j))) continue
+      area.forEach(j => used.add(j))
+      out.push(cell)
+    }
+    return out
+  }
+
+  const popcount = v => (v & 1) + ((v >> 1) & 1) + ((v >> 2) & 1)
+
   /**
    * Build a puzzle whose par (true optimum) equals `presses` when possible.
-   * spec: { size, palette, presses, locked = 0, start = "dark" | "pattern", seed }
+   * spec: {
+   *   size, palette, presses, seed,
+   *   locked = 0,            number of tiles that can't be tapped
+   *   start = "dark",        or "pattern" for a board that starts lit
+   *   overlap = "any",       "none": no tile is hit by two presses, so every
+   *                          plus shape in the target is plainly visible
+   *   requireMix = false,    at least one tile must need two colours at once
+   *   useAll = false,        every brush in the palette must be needed
+   * }
    */
   function generatePuzzle(spec) {
-    const { size, palette, presses, locked = 0, start = "dark", seed = 1 } = spec
+    const {
+      size,
+      palette,
+      presses,
+      locked = 0,
+      start = "dark",
+      overlap = "any",
+      requireMix = false,
+      useAll = false,
+      seed = 1,
+    } = spec
     const rng = mulberry32(seed)
     const n = size * size
     const brushMasks = palette.map(key => MASK[key])
     const all = Array.from({ length: n }, (_, i) => i)
     let fallback = null
 
-    for (let attempt = 0; attempt < 300; attempt += 1) {
+    for (let attempt = 0; attempt < 400; attempt += 1) {
       const lockedCells = new Set(pickDistinct(rng, all, locked))
       const pressable = all.map(i => !lockedCells.has(i))
       const startCells = start === "pattern" ? mirroredPattern(rng, size) : new Array(n).fill(0)
-      const pressCells = pickDistinct(
-        rng,
-        all.filter(i => pressable[i]),
-        presses
-      )
+      const candidates = all.filter(i => pressable[i])
+      // If that many separate shapes won't fit, fall back to allowing overlaps.
+      const separate = overlap === "none" && attempt < 200
+      const pressCells = separate ? pickDisjoint(rng, size, candidates, presses) : pickDistinct(rng, candidates, presses)
+      if (pressCells.length < presses) continue
+      const brushes = pressCells.map(() => brushMasks[Math.floor(rng() * brushMasks.length)])
+      if (useAll && new Set(brushes).size < Math.min(brushMasks.length, presses)) continue
       let goal = startCells
-      for (const cell of pressCells) {
-        goal = applyPress(goal, size, cell, brushMasks[Math.floor(rng() * brushMasks.length)])
-      }
+      pressCells.forEach((cell, k) => {
+        goal = applyPress(goal, size, cell, brushes[k])
+      })
       if (cellsEqual(goal, startCells)) continue
+      if (requireMix && !goal.some((v, i) => popcount(v ^ startCells[i]) >= 2)) continue
       const result = solve(size, startCells, goal, pressable, palette)
       if (!result || result.cost === 0) continue
       const puzzle = {

@@ -66,6 +66,7 @@
         <aside class="goal-card" aria-label="Target picture">
           <span class="goal-card__label">Target</span>
           <div class="board board--mini" id="goalBoard"></div>
+          <div class="mix-card" id="mixCard" aria-label="Colour mixing guide"></div>
         </aside>
       </div>
 
@@ -95,30 +96,32 @@
       </div>
     </div>
 
-    <!-- How to play -->
-    <div class="modal" id="howModal" aria-hidden="true" role="dialog" aria-labelledby="howTitle">
-      <div class="modal__card how">
-        <h2 id="howTitle">How to play</h2>
-        <ol class="rules">
-          <li>
-            <div class="demo" id="demoSpread"></div>
-            <p><b>Tap a tile</b> to shine your brush on it and its four neighbours.</p>
-          </li>
-          <li>
-            <div class="demo demo--eq" id="demoMix"></div>
-            <p><b>Light adds up.</b> Mixed brushes shine two colours in one move.</p>
-          </li>
-          <li>
-            <div class="demo demo--eq" id="demoCancel"></div>
-            <p><b>Same colour cancels.</b> Shining red on red switches the red off.</p>
-          </li>
-          <li>
-            <div class="demo" id="demoTarget"></div>
-            <p><b>Match every target dot.</b> Solve in par moves for three stars.</p>
-          </li>
-        </ol>
-        <p class="keys">Keys: <kbd>1</kbd>–<kbd>7</kbd> brush · <kbd>Z</kbd> undo · <kbd>R</kbd> restart · <kbd>H</kbd> hint · <kbd>L</kbd> letters · <kbd>Esc</kbd> back</p>
-        <button class="btn btn--primary" id="howClose">Got it</button>
+    <!-- First-time intro / How to play: a few short slides, two of them hands-on -->
+    <div class="modal" id="howModal" aria-hidden="true" role="dialog" aria-labelledby="introTitle">
+      <div class="modal__card intro">
+        <button class="intro__skip" id="introSkip">Skip</button>
+        <p class="intro__step" id="introStep"></p>
+        <h2 id="introTitle"></h2>
+        <div class="intro__demo" id="introDemo"></div>
+        <p class="intro__text" id="introText"></p>
+        <p class="intro__status" id="introStatus" aria-live="polite"></p>
+        <div class="intro__dots" id="introDots" aria-hidden="true"></div>
+        <div class="intro__nav">
+          <button class="btn btn--ghost" id="introBack">Back</button>
+          <button class="btn btn--primary" id="introNext">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- "New!" pop-up when a level introduces an idea -->
+    <div class="modal" id="conceptModal" aria-hidden="true" role="dialog" aria-labelledby="conceptTitle">
+      <div class="modal__card concept">
+        <span class="concept__badge">New</span>
+        <h2 id="conceptTitle"></h2>
+        <div class="concept__demo" id="conceptDemo"></div>
+        <p class="intro__status" id="conceptStatus" aria-live="polite"></p>
+        <p class="concept__text" id="conceptText"></p>
+        <button class="btn btn--primary" id="conceptOk">Got it</button>
       </div>
     </div>
 

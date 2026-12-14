@@ -44,9 +44,9 @@ Hover a tile with the mouse to preview what it will become.
 
 ## Modes
 
-- **Levels**: 24 levels that bring in one new idea at a time.
-- **Daily Puzzle**: the same puzzle for everyone each day, with a shareable result.
-- **Endless**: rounds that keep getting harder.
+- **Levels**: 100 levels in six chapters, all unlocked. Chapter 1 uses red light only; each later chapter adds one idea (a second colour, mixing, blue, mixed brushes, white) and starts easy again. New ideas get a short hands-on pop-up the first time they appear.
+- **Daily Puzzle**: the same puzzle for everyone each day. Easy on Monday, hardest on Sunday.
+- **Endless**: rounds that follow the campaign's difficulty curve.
 
 Progress, stars and settings are saved in local storage.
 

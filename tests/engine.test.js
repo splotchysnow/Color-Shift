@@ -78,3 +78,27 @@ test("stars", () => {
   assert.strictEqual(E.starsFor(7, 4, false), 1)
   assert.strictEqual(E.starsFor(4, 4, true), 2)
 })
+
+test("overlap none gives clean, separate plus shapes", () => {
+  for (let seed = 1; seed <= 30; seed += 1) {
+    const p = E.generatePuzzle({ size: 4, palette: ["R", "G"], presses: 3, overlap: "none", useAll: true, seed })
+    // No tile is hit twice, so every lit tile holds exactly one pure brush colour.
+    p.goal.forEach(v => assert.ok([0, E.MASK.R, E.MASK.G].includes(v)))
+    assert.ok(p.goal.includes(E.MASK.R) && p.goal.includes(E.MASK.G), "useAll should need both colours")
+  }
+})
+
+test("requireMix always needs a merged colour", () => {
+  for (let seed = 1; seed <= 30; seed += 1) {
+    const p = E.generatePuzzle({ size: 3, palette: ["R", "G"], presses: 2, requireMix: true, seed })
+    assert.ok(p.goal.includes(E.MASK.Y))
+  }
+})
+
+test("chapter 1 is red only and gentle", () => {
+  LEVELS.slice(0, 15).forEach(spec => {
+    assert.deepStrictEqual(spec.palette, ["R"])
+    assert.ok(spec.presses <= 4)
+  })
+  assert.ok(LEVELS.findIndex(s => s.requireMix) >= 15, "no mixing before chapter 2")
+})

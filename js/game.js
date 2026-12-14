@@ -1,6 +1,6 @@
 ;(function () {
   const E = window.ColorShiftEngine
-  const { LEVELS, dailySpec, endlessSpec } = window.ColorShiftLevels
+  const { LEVELS, CHAPTERS, dailySpec, endlessSpec } = window.ColorShiftLevels
   const SFX = window.ColorShiftAudio
 
   const HEX = {
@@ -27,6 +27,7 @@
     },
     board: $("board"),
     goalBoard: $("goalBoard"),
+    mixCard: $("mixCard"),
     palette: $("palette"),
     title: $("gameTitle"),
     parStars: $("parStars"),
@@ -50,6 +51,15 @@
     next: $("nextBtn"),
     share: $("shareBtn"),
     howModal: $("howModal"),
+    conceptModal: $("conceptModal"),
+    introTitle: $("introTitle"),
+    introText: $("introText"),
+    introDemo: $("introDemo"),
+    introStatus: $("introStatus"),
+    introStep: $("introStep"),
+    introDots: $("introDots"),
+    introNext: $("introNext"),
+    introBack: $("introBack"),
     labelsToggle: $("labelsToggle"),
     soundToggle: $("soundToggle"),
     toast: $("toast"),
@@ -63,7 +73,9 @@
       daily: {},
       endless: { round: 1, best: 0 },
       settings: { sound: true, labels: false },
-      seenHow: false,
+      seenIntro: false,
+      seenConcepts: {},
+      callouts: { merge: 0, cancel: 0 },
     }
     try {
       const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "null")
@@ -73,6 +85,8 @@
         ...raw,
         endless: { ...fallback.endless, ...raw.endless },
         settings: { ...fallback.settings, ...raw.settings },
+        seenConcepts: { ...raw.seenConcepts },
+        callouts: { ...fallback.callouts, ...raw.callouts },
       }
     } catch {
       return fallback
@@ -90,10 +104,6 @@
 
   function totalStars() {
     return Object.values(save.levels).reduce((sum, rec) => sum + (rec.stars || 0), 0)
-  }
-
-  function isUnlocked(levelIndex) {
-    return levelIndex === 0 || Boolean(save.levels[levelIndex])
   }
 
   function todayKey() {
@@ -123,11 +133,12 @@
   }
 
   let toastTimer = 0
-  function toast(text) {
-    el.toast.textContent = text
+  function toast(text, { html = false, ms = 1800 } = {}) {
+    if (html) el.toast.innerHTML = text
+    else el.toast.textContent = text
     el.toast.classList.add("is-visible")
     clearTimeout(toastTimer)
-    toastTimer = setTimeout(() => el.toast.classList.remove("is-visible"), 1800)
+    toastTimer = setTimeout(() => el.toast.classList.remove("is-visible"), ms)
   }
 
   function renderMenu() {
@@ -147,18 +158,24 @@
       const rec = save.levels[i + 1]
       const btn = document.createElement("button")
       btn.className = "level"
-      btn.disabled = !isUnlocked(i)
       const stars = rec ? rec.stars : 0
       btn.innerHTML = `
         <span class="level__size">${spec.size}×${spec.size}</span>
         <span class="level__num">${i + 1}</span>
         <span class="level__stars">${[1, 2, 3].map(s => `<span class="${s <= stars ? "on" : ""}">★</span>`).join("")}</span>`
-      btn.setAttribute("aria-label", `Level ${i + 1}${btn.disabled ? ", locked" : `, ${stars} stars`}`)
-      if (!rec && !btn.disabled && !nextMarked) {
+      btn.setAttribute("aria-label", `Level ${i + 1}, ${spec.size} by ${spec.size}, ${stars} stars`)
+      if (!rec && !nextMarked) {
         btn.classList.add("level--next")
         nextMarked = true
       }
       btn.addEventListener("click", () => startLevel(i))
+      const chapter = CHAPTERS.find(c => c.from === i + 1)
+      if (chapter) {
+        const heading = document.createElement("h3")
+        heading.className = "level-grid__chapter"
+        heading.textContent = `Chapter ${CHAPTERS.indexOf(chapter) + 1} · ${chapter.name}`
+        el.levelGrid.appendChild(heading)
+      }
       el.levelGrid.appendChild(btn)
     })
   }
@@ -194,7 +211,7 @@
     const spec = dailySpec(key)
     current.mode = "daily"
     const puzzle = E.generatePuzzle({ ...spec, seed: E.hashString(spec.key) })
-    loadPuzzle(puzzle, "Daily Puzzle", `${key} · same puzzle for everyone today`)
+    loadPuzzle(puzzle, "Daily Puzzle", `${spec.label} · same puzzle for everyone today`)
   }
 
   function startEndless() {
@@ -230,6 +247,7 @@
     closeModal(el.winModal)
     showScreen("game")
     render()
+    showOnboarding()
   }
 
   function buildBoard() {
@@ -280,7 +298,53 @@
     if (label) label.textContent = mask === 0 ? "" : key
   }
 
+  /**
+   * The mixes worth knowing for this palette. With two or more primaries that
+   * is the primary chart; otherwise every pair of brushes that makes a colour.
+   */
+  function mixRecipes(palette) {
+    const prims = ["R", "G", "B"].filter(k => palette.includes(k))
+    const rows = []
+    if (prims.length >= 2) {
+      for (let i = 0; i < prims.length; i += 1) {
+        for (let j = i + 1; j < prims.length; j += 1) rows.push([prims[i], prims[j]])
+      }
+      if (prims.length === 3) rows.push(["R", "G", "B"])
+    } else {
+      const seen = new Set()
+      for (let i = 0; i < palette.length; i += 1) {
+        for (let j = i + 1; j < palette.length; j += 1) {
+          const out = E.MASK[palette[i]] ^ E.MASK[palette[j]]
+          if (out && !seen.has(out)) {
+            seen.add(out)
+            rows.push([palette[i], palette[j]])
+          }
+        }
+      }
+    }
+    return rows.map(parts => ({ parts, result: E.KEYS[parts.reduce((m, k) => m ^ E.MASK[k], 0)] }))
+  }
+
+  function buildMixCard() {
+    const { palette, goal } = current.puzzle
+    const recipes = mixRecipes(palette)
+    el.mixCard.hidden = recipes.length === 0
+    if (!recipes.length) return
+    const inGoal = new Set(goal.map(m => E.KEYS[m]))
+    const chip = k => `<i class="sw" style="background:${HEX[k]}" title="${E.NAMES[k]}"><b>${k}</b></i>`
+    el.mixCard.innerHTML =
+      '<span class="goal-card__label">Mixing</span>' +
+      recipes
+        .map(({ parts, result }) => {
+          const needed = inGoal.has(result)
+          return `<div class="mix-row${needed ? " is-needed" : ""}" title="${parts.map(k => E.NAMES[k]).join(" + ")} = ${E.NAMES[result]}${needed ? " (in this target)" : ""}">${parts.map(chip).join('<span class="op">+</span>')}<span class="op">=</span>${chip(result)}</div>`
+        })
+        .join("") +
+      '<div class="mix-row mix-row--note"><span>same twice = off</span></div>'
+  }
+
   function buildGoal() {
+    buildMixCard()
     const { size, goal } = current.puzzle
     el.goalBoard.style.setProperty("--n", size)
     el.goalBoard.innerHTML = ""
@@ -402,6 +466,7 @@
     }
     const mask = E.MASK[current.brush]
     const before = countMatches(current.cells, goal)
+    maybeMixCallout(current.cells, index, mask)
     current.history.push(current.cells)
     current.cells = E.applyPress(current.cells, size, index, mask)
     current.moves += 1
@@ -605,7 +670,35 @@
     requestAnimationFrame(frame)
   }
 
-  // ---------------------------------------------------------------- how-to demos
+  // ---------------------------------------------------------------- onboarding helpers
+  const colourName = key => (key === "K" ? "dark" : E.NAMES[key].toLowerCase())
+
+  function swatch(key) {
+    return `<i class="sw${key === "K" ? " dark" : ""}" style="background:${HEX[key]}"></i>`
+  }
+
+  function eq(parts) {
+    return (
+      '<div class="eq">' +
+      parts.map(p => (HEX[p] ? swatch(p) : `<span>${p}</span>`)).join("") +
+      "</div>"
+    )
+  }
+
+  /** "Red + Green = Yellow" with colour swatches. */
+  function mixLine(beforeKey, brushKey, afterKey) {
+    const word = k => `${swatch(k)}<span>${colourName(k)}</span>`
+    return `<span class="mixline">${word(beforeKey)}<span class="op">+</span>${word(brushKey)}<span class="op">=</span>${swatch(afterKey)}<b>${colourName(afterKey)}</b></span>`
+  }
+
+  /** merge: nothing shared, colours add. cancel: brush already fully there. */
+  function mixKind(before, brushMask) {
+    if (!before) return null
+    if ((before & brushMask) === 0) return "merge"
+    if ((before & brushMask) === brushMask) return "cancel"
+    return null
+  }
+
   function miniBoard(size, cells, targets) {
     const b = document.createElement("div")
     b.className = "board"
@@ -627,17 +720,279 @@
     return b
   }
 
-  function eq(parts) {
-    return '<div class="eq">' + parts
-      .map(p => (HEX[p] ? `<i class="${p === "K" ? "dark" : ""}" style="background:${HEX[p]}"></i>` : `<span>${p}</span>`))
-      .join("") + "</div>"
+  /** Hands-on toy: one big tile and a few brushes to shine on it. */
+  function mixToy(container, startKey, brushes, onMix) {
+    let mask = E.MASK[startKey]
+    const wrap = document.createElement("div")
+    wrap.className = "toy"
+    const tile = document.createElement("div")
+    tile.className = "tile toy__tile"
+    paintTile(tile, mask)
+    tile.addEventListener("animationend", () => tile.classList.remove("pulse"))
+    const row = document.createElement("div")
+    row.className = "toy__brushes"
+    brushes.forEach(key => {
+      const b = document.createElement("button")
+      b.type = "button"
+      b.className = "brush"
+      b.style.setProperty("--c", HEX[key])
+      if (LIGHT_BG.has(key)) b.classList.add("on-light")
+      b.innerHTML = `<span class="brush__label">${key}</span>`
+      b.setAttribute("aria-label", `Shine ${colourName(key)} light`)
+      b.title = `Shine ${colourName(key)}`
+      b.addEventListener("click", () => {
+        const before = mask
+        mask ^= E.MASK[key]
+        paintTile(tile, mask)
+        retrigger(tile, "pulse")
+        SFX.press(E.MASK[key], 0)
+        onMix(E.KEYS[before], key, E.KEYS[mask])
+      })
+      row.appendChild(b)
+    })
+    const reset = document.createElement("button")
+    reset.type = "button"
+    reset.className = "toy__reset"
+    reset.textContent = "↺"
+    reset.title = "Start again"
+    reset.setAttribute("aria-label", "Start again")
+    reset.addEventListener("click", () => {
+      mask = E.MASK[startKey]
+      paintTile(tile, mask)
+    })
+    row.appendChild(reset)
+    wrap.append(tile, row)
+    container.appendChild(wrap)
   }
 
-  function buildHowTo() {
-    $("demoSpread").appendChild(miniBoard(3, E.applyPress(new Array(9).fill(0), 3, 4, E.MASK.R)))
-    $("demoMix").innerHTML = eq(["R", "+", "G", "=", "Y"]) + eq(["G", "+", "B", "=", "C"]) + eq(["R", "+", "B", "=", "M"])
-    $("demoCancel").innerHTML = eq(["Y", "+", "R", "=", "G"]) + eq(["R", "+", "R", "=", "K"])
-    $("demoTarget").appendChild(miniBoard(3, [1, 0, 0, 1, 1, 0, 0, 0, 0], [1, 2, 0, 1, 3, 2, 0, 2, 0]))
+  // ---------------------------------------------------------------- first-time intro
+  const INTRO = [
+    {
+      title: "Shine light",
+      text: "Tap a tile to shine red light on it. The light also spills onto its four neighbours, making a plus shape.",
+      build(demo, ui) {
+        const board = miniBoard(3, new Array(9).fill(0))
+        board.classList.add("intro__board")
+        demo.appendChild(board)
+        const tiles = [...board.children]
+        let step = 0
+        const tick = () => {
+          const phase = step % 4
+          tiles[4].classList.toggle("is-hint", phase === 0)
+          if (phase === 1) {
+            E.areaOf(3, 4).forEach((j, k) => {
+              paintTile(tiles[j], 1)
+              tiles[j].style.setProperty("--delay", `${k ? 60 : 0}ms`)
+              retrigger(tiles[j], "pulse")
+            })
+          }
+          if (phase === 3) tiles.forEach(t => paintTile(t, 0))
+          step += 1
+        }
+        tick()
+        const timer = setInterval(tick, 900)
+        ui.cleanup(() => clearInterval(timer))
+      },
+    },
+    {
+      title: "Tap again to switch off",
+      text: "Light on a tile that's already lit switches it off. So if you make a mistake, tapping the same spot again undoes it.",
+      task: "Try it: shine red on this red tile.",
+      build(demo, ui) {
+        mixToy(demo, "R", ["R"], (before, brush, after) => {
+          ui.status(after === "K" ? "Off! Tap again to turn it back on." : "On again.")
+          ui.ready()
+        })
+      },
+    },
+    {
+      title: "Match the target",
+      text: "Each tile has a target dot in its corner. Make every tile match its dot; the dot vanishes when it does. Solve in par (the fewest moves possible) for ★★★.",
+      build(demo) {
+        const board = miniBoard(3, [1, 0, 0, 1, 1, 0, 0, 0, 0], [1, 1, 0, 1, 1, 1, 0, 1, 0])
+        board.classList.add("intro__board")
+        demo.appendChild(board)
+      },
+    },
+  ]
+
+  const intro = { index: 0, ready: false, cleanup: null, onDone: null }
+
+  function openIntro(onDone) {
+    intro.index = 0
+    intro.onDone = onDone || null
+    renderIntroSlide()
+    openModal(el.howModal)
+  }
+
+  function renderIntroSlide() {
+    if (intro.cleanup) intro.cleanup()
+    intro.cleanup = null
+    const slide = INTRO[intro.index]
+    el.introStep.textContent = `${intro.index + 1} of ${INTRO.length}`
+    el.introTitle.textContent = slide.title
+    el.introText.textContent = slide.text
+    el.introDemo.innerHTML = ""
+    el.introStatus.textContent = slide.task || ""
+    el.introStatus.classList.toggle("is-task", Boolean(slide.task))
+    intro.ready = !slide.task
+    slide.build(el.introDemo, {
+      status(html) {
+        el.introStatus.innerHTML = html
+        el.introStatus.classList.remove("is-task")
+      },
+      ready() {
+        intro.ready = true
+        updateIntroNav()
+      },
+      cleanup(fn) {
+        intro.cleanup = fn
+      },
+    })
+    el.introDots.innerHTML = INTRO.map((_, i) => `<span class="${i === intro.index ? "on" : ""}"></span>`).join("")
+    updateIntroNav()
+  }
+
+  function updateIntroNav() {
+    const last = intro.index === INTRO.length - 1
+    el.introBack.style.visibility = intro.index === 0 ? "hidden" : "visible"
+    el.introNext.disabled = !intro.ready
+    el.introNext.textContent = last ? "Let's play!" : "Next"
+    el.introNext.title = intro.ready ? "" : "Try it first"
+  }
+
+  function introNext() {
+    if (!intro.ready) return
+    if (intro.index === INTRO.length - 1) return finishIntro()
+    intro.index += 1
+    renderIntroSlide()
+    el.introNext.focus()
+  }
+
+  function introBack() {
+    if (intro.index === 0) return
+    intro.index -= 1
+    renderIntroSlide()
+  }
+
+  function finishIntro() {
+    if (intro.cleanup) intro.cleanup()
+    intro.cleanup = null
+    closeModal(el.howModal)
+    if (!save.seenIntro) {
+      save.seenIntro = true
+      persist()
+    }
+    const then = intro.onDone
+    intro.onDone = null
+    if (then) setTimeout(then, 250)
+  }
+
+  // ---------------------------------------------------------------- "New!" pop-ups
+  const CONCEPTS = {
+    locks: {
+      title: "Locked tiles",
+      demo: () => {
+        const board = miniBoard(3, [0, 1, 0, 1, 1, 1, 0, 1, 0])
+        board.children[4].classList.add("is-locked")
+        board.children[4].insertAdjacentHTML("beforeend", LOCK_SVG)
+        board.classList.add("intro__board")
+        return board
+      },
+      text: "You can't tap a locked tile, but light from its neighbours still reaches it.",
+    },
+    twoLights: {
+      title: "A second colour",
+      demo: () => eq(["R", "G"]),
+      text: "You now have red and green light. Pick a colour at the bottom of the screen, then tap. Each target dot tells you which colour a tile needs.",
+    },
+    merge: {
+      title: "Colours merge!",
+      text: "When red and green light land on the same tile, they mix into yellow.",
+      toy: { start: "R", brushes: ["G"], task: "Try it: shine green on this red tile." },
+    },
+    blue: {
+      title: "Blue light",
+      demo: () => eq(["G", "+", "B", "=", "C"]) + eq(["R", "+", "B", "=", "M"]) + eq(["R", "+", "G", "+", "B", "=", "W"]),
+      text: "Blue mixes too: with green it makes cyan, with red magenta, and all three together make white.",
+      toy: { start: "G", brushes: ["R", "B"], task: "Try it: shine red or blue on this green tile." },
+    },
+    mixedBrush: {
+      title: "Mixed brushes",
+      demo: () => eq(["Y", "=", "R", "+", "G"]) + eq(["C", "=", "G", "+", "B"]) + eq(["M", "=", "R", "+", "B"]),
+      text: "A yellow brush shines red and green at the same time: two colours for one move.",
+    },
+    white: {
+      title: "White light",
+      demo: () => eq(["W", "=", "R", "+", "G", "+", "B"]) + eq(["Y", "+", "W", "=", "B"]),
+      text: "White carries all three colours. On a yellow tile it switches off the red and green and leaves blue.",
+    },
+    mixedOnly: {
+      title: "Mixed light only",
+      demo: () => eq(["Y", "+", "C", "=", "M"]) + eq(["Y", "+", "M", "=", "C"]),
+      text: "No pure red, green or blue here. Two mixed lights share one colour, which switches off: yellow + cyan = magenta.",
+    },
+    complement: {
+      title: "Opposite colours",
+      demo: () => eq(["R", "+", "C", "=", "W"]) + eq(["G", "+", "M", "=", "W"]) + eq(["B", "+", "Y", "=", "W"]),
+      text: "Each colour has an opposite. Together they make white.",
+    },
+  }
+
+  function openConcept(id) {
+    const c = CONCEPTS[id]
+    if (!c) return
+    $("conceptTitle").textContent = c.title
+    const demo = $("conceptDemo")
+    const status = $("conceptStatus")
+    const ok = $("conceptOk")
+    demo.innerHTML = ""
+    if (c.demo) {
+      const content = c.demo()
+      if (typeof content === "string") demo.insertAdjacentHTML("beforeend", content)
+      else demo.appendChild(content)
+    }
+    status.textContent = ""
+    status.classList.remove("is-task")
+    ok.disabled = false
+    if (c.toy) {
+      // Hands-on: the player has to try it once before carrying on.
+      status.textContent = c.toy.task
+      status.classList.add("is-task")
+      ok.disabled = true
+      mixToy(demo, c.toy.start, c.toy.brushes, (before, brush, after) => {
+        status.innerHTML = mixLine(before, brush, after)
+        status.classList.remove("is-task")
+        ok.disabled = false
+      })
+    }
+    $("conceptText").textContent = c.text
+    save.seenConcepts[id] = true
+    persist()
+    openModal(el.conceptModal)
+  }
+
+  function showOnboarding() {
+    const concept = current.mode === "campaign" ? LEVELS[current.levelIndex].concept : null
+    const showConcept = () => {
+      if (concept && !save.seenConcepts[concept]) openConcept(concept)
+    }
+    if (!save.seenIntro) openIntro(showConcept)
+    else showConcept()
+  }
+
+  // The first few times light merges or cancels in a real puzzle, say what happened.
+  function maybeMixCallout(cells, index, brushMask) {
+    for (const j of E.areaOf(current.puzzle.size, index)) {
+      const kind = mixKind(cells[j], brushMask)
+      if (!kind || save.callouts[kind] >= 3) continue
+      save.callouts[kind] += 1
+      persist()
+      const line = mixLine(E.KEYS[cells[j]], E.KEYS[brushMask], E.KEYS[cells[j] ^ brushMask])
+      const note = kind === "merge" ? "Colours merge!" : "Same colour cancels"
+      toast(`${line}<small>${note}</small>`, { html: true, ms: 2600 })
+      return
+    }
   }
 
   // ---------------------------------------------------------------- settings
@@ -657,26 +1012,14 @@
   }
 
   // ---------------------------------------------------------------- wiring
-  $("playBtn").addEventListener("click", () => {
-    if (!save.seenHow) {
-      save.seenHow = true
-      persist()
-      openModal(el.howModal)
-      el.howModal.dataset.then = "levels"
-      return
-    }
-    showScreen("levels")
-  })
+  $("playBtn").addEventListener("click", () => showScreen("levels"))
   $("dailyBtn").addEventListener("click", startDaily)
   $("endlessBtn").addEventListener("click", startEndless)
-  $("howBtn").addEventListener("click", () => openModal(el.howModal))
-  $("howClose").addEventListener("click", () => {
-    closeModal(el.howModal)
-    if (el.howModal.dataset.then === "levels") {
-      delete el.howModal.dataset.then
-      startLevel(0)
-    }
-  })
+  $("howBtn").addEventListener("click", () => openIntro())
+  $("introNext").addEventListener("click", introNext)
+  $("introBack").addEventListener("click", introBack)
+  $("introSkip").addEventListener("click", finishIntro)
+  $("conceptOk").addEventListener("click", () => closeModal(el.conceptModal))
   $("levelsBack").addEventListener("click", () => showScreen("menu"))
   $("gameBack").addEventListener("click", goBack)
   el.undo.addEventListener("click", undo)
@@ -693,7 +1036,8 @@
   el.soundToggle.addEventListener("click", () => toggleSetting("sound"))
 
   function goBack() {
-    if (el.howModal.classList.contains("is-open")) return closeModal(el.howModal)
+    if (el.howModal.classList.contains("is-open")) return finishIntro()
+    if (el.conceptModal.classList.contains("is-open")) return closeModal(el.conceptModal)
     if (el.winModal.classList.contains("is-open")) {
       closeModal(el.winModal)
       return showScreen(current.mode === "campaign" ? "levels" : "menu")
@@ -704,9 +1048,12 @@
 
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") return goBack()
-    if (current.screen !== "game" || el.winModal.classList.contains("is-open") || el.howModal.classList.contains("is-open")) {
+    if (el.howModal.classList.contains("is-open")) {
+      if (e.key === "ArrowRight") introNext()
+      if (e.key === "ArrowLeft") introBack()
       return
     }
+    if (current.screen !== "game" || document.querySelector(".modal.is-open")) return
     const k = e.key.toLowerCase()
     if (/^[1-7]$/.test(k)) {
       const key = current.puzzle.palette[Number(k) - 1]
@@ -733,7 +1080,6 @@
   })
 
   applySettings()
-  buildHowTo()
   showScreen("menu")
 
   // Expose for debugging and automated tests.
